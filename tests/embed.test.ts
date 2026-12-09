@@ -112,6 +112,25 @@ describe("attribute mapping", () => {
     expect([...panel.querySelectorAll(".doorman-button, .doorman-link")].map((e) => e.textContent)).toEqual(["Start", "Read the docs", "Try your work email"]);
   });
 
+  it("shows the sales view under the result only when the server sends one (sample leads)", async () => {
+    loadPage(`<form data-doorman><input name="email" value="a@acme.example"></form>`);
+    await submit(document.querySelector("form")!);
+    expect(document.querySelector(".doorman-sales")).toBeNull();
+
+    const salesView = {
+      score: 100, path: "great", reason: "<b>CV lead</b>", useCase: "defect detection", buyingSignal: "high",
+      bonus: { points: 5, keyword: "defect" }, slack: "New great-fit demo request\nFit score: 100/100",
+    };
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ leadId: "L2", status: "decided", action: { path: "great", type: "message", headline: "Hi" }, salesView })));
+    loadPage(`<form data-doorman><input name="email" value="dana@samples.doorman.example"></form>`);
+    await submit(document.querySelector("form")!);
+    const box = document.querySelector(".doorman-sales")!;
+    expect(box.querySelector("h4")!.textContent).toBe("What sales sees (demo only)");
+    expect([...box.querySelectorAll("dd")].map((d) => d.textContent)).toEqual(["100 / 100", "great", "<b>CV lead</b>", "defect detection", "high", '+5 ("defect")']);
+    expect(box.querySelector("b")).toBeNull();
+    expect(box.querySelector("pre")!.textContent).toContain("Fit score: 100/100");
+  });
+
   it("renders server text as text, never as HTML", async () => {
     fetchMock.mockResolvedValueOnce(decided("okay", "message", { headline: '<img src=x onerror="alert(1)">' }));
     loadPage(`<form data-doorman><input name="email" value="a@acme.example"></form>`);

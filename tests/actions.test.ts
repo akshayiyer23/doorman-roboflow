@@ -12,7 +12,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 
 const { parseConfig } = await import("@/lib/config");
 const { buildAction, normalizeCalLink } = await import("@/lib/result");
-const { buildSlackMessage, sendSlackAlert, slackEscape } = await import("@/lib/actions/slack");
+const { buildSlackMessage, sendSlackAlert, slackEscape, slackPreview } = await import("@/lib/actions/slack");
 const { createFollowupDrafts, templateDrafts, templateVars } = await import("@/lib/actions/followups");
 type Lead = import("@/lib/lead").Lead;
 type Enrichment = import("@/lib/enrich/types").Enrichment;
@@ -104,6 +104,12 @@ describe("Slack alert", () => {
     const msg = buildSlackMessage(lead, data, 92, "Textbook buyer.");
     expect(msg.text).toBe("Great-fit demo request: Ada Example, VP Data at Acme Inc (92/100)");
     expect(JSON.stringify(msg.blocks)).toContain("120 employees · computer software · Series A");
+  });
+
+  it("previews as plain text: bold and escapes removed, fields as 'Label: value'", () => {
+    const text = slackPreview(buildSlackMessage({ ...lead, need: "a & <b>" }, data, 92, "Textbook buyer."));
+    expect(text.split("\n").slice(0, 4)).toEqual(["New great-fit demo request", "Ada Example, VP Data at Acme Inc", "Textbook buyer.", "Fit score: 92/100"]);
+    expect(text).toContain('"a & <b>"');
   });
 
   it("skips quietly without a webhook, reports failures, never throws", async () => {

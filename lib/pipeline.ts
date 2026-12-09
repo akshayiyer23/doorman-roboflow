@@ -11,7 +11,8 @@ import type { EnrichOutcome } from "./enrich/types";
 import type { Lead } from "./lead";
 import { readMessage, type MessageReading } from "./message";
 import { aiCostUsd, aiReason, fallbackReason, personalEmailReason, templateReason, withUseCase, type Reason } from "./reason";
-import { isPersonalSample, sampleEnrichment } from "./samples";
+import { buildSalesView, type SalesView } from "./sales-view";
+import { isPersonalSample, isSampleLead, sampleEnrichment } from "./samples";
 import { decidePath, scoreLead, type Path, type ScoreResult } from "./score";
 import { buildAction, type ResultAction } from "./result";
 import { newReadToken, signedCallbackUrl } from "./sign";
@@ -24,7 +25,8 @@ export type LeadContext = {
   isEval?: boolean; // eval leads skip Slack and follow-up drafts
 };
 
-export type Decided = { leadId: string; status: "decided"; action: ResultAction; runActions: () => Promise<void> };
+// salesView: sample leads only (the demo page's "What sales sees" panel).
+export type Decided = { leadId: string; status: "decided"; action: ResultAction; salesView?: SalesView; runActions: () => Promise<void> };
 export type Pending = { leadId: string; status: "pending"; readToken: string };
 
 // How long a signed Clay callback URL stays valid. Longer than the 15s
@@ -44,7 +46,7 @@ export async function processLead(lead: Lead, ctx: LeadContext): Promise<Decided
   const personal = isPersonalEmail(lead.email, config.personal_email_domains) || isPersonalSample(lead.email);
   // Demo-page sample leads carry their own enrichment: no Apollo, no Clay, no Slack, no drafts.
   const sample = sampleEnrichment(lead.email);
-  const base = { lead, config, mode, personal, createdAtMs, origin: ctx.origin, isEval: Boolean(ctx.isEval), isSample: Boolean(sample) };
+  const base = { lead, config, mode, personal, createdAtMs, origin: ctx.origin, isEval: Boolean(ctx.isEval), isSample: isSampleLead(lead.email) };
 
   if (mode === "clay" && !personal && !sample) return startClay(base);
 
@@ -257,5 +259,8 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
     if (error) console.error("[doorman] could not record actions for lead", leadId, error.message);
   };
 
-  return { action, runActions };
+  // Demo only: sample leads also get what sales would see. Never real submissions.
+  const salesView = input.isSample ? buildSalesView({ lead, path, scored, reason: reason.text, reading, enriched }) : undefined;
+
+  return { action, ...(salesView ? { salesView } : {}), runActions };
 }

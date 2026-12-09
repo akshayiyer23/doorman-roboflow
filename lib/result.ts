@@ -2,7 +2,8 @@ import type { IcpConfig } from "./config";
 import type { Path } from "./score";
 
 // Exactly what the browser receives for a decided lead: the path and the action
-// to perform. The score, reason, and enrichment data never leave the server.
+// to perform. The score, reason, and enrichment data never leave the server
+// (except for the demo page's sample leads: see lib/sales-view.ts).
 export type ResultAction = {
   path: Path;
   type: "embed" | "message" | "redirect" | "reject";

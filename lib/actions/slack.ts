@@ -52,6 +52,22 @@ export function buildSlackMessage(
   };
 }
 
+type SlackText = { text: string };
+type SlackBlock = { type: string; text?: SlackText; fields?: SlackText[]; elements?: SlackText[] };
+
+// The alert as plain text, the way it reads in Slack: "*Fit score*\n100/100"
+// becomes "Fit score: 100/100". For the demo's sales view, which is plain text.
+export function slackPreview(message: { blocks: SlackBlock[] }): string {
+  const plain = (s: string) => s.replace(/\*([^*\n]+)\*/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  return message.blocks
+    .flatMap((b) => [
+      ...(b.text ? [plain(b.text.text)] : []),
+      ...(b.fields ?? []).map((f) => plain(f.text).replace("\n", ": ")),
+      ...(b.elements ?? []).map((e) => plain(e.text)),
+    ])
+    .join("\n");
+}
+
 // Posts to a Slack incoming webhook. Never throws: a Slack outage must not
 // affect the visitor or lose the lead (it's already in Supabase).
 export async function sendSlackAlert(message: object): Promise<SlackOutcome> {

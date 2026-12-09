@@ -70,7 +70,13 @@
     "background:none;border:0;padding:0;cursor:pointer;font-family:var(--doorman-link-font,inherit)}" +
     ".doorman-cal{width:100%;height:680px;border:var(--doorman-cal-border,0);border-radius:var(--doorman-radius,8px);background:var(--doorman-cal-bg,#fff)}" +
     ".doorman-error{margin-top:.75em;font-size:.875em;color:var(--doorman-error,#b91c1c)}" +
-    "form.doorman-loading{opacity:.7}";
+    "form.doorman-loading{opacity:.7}" +
+    ".doorman-sales{margin-top:1.5em;padding:1em;border:1px dashed currentColor;border-radius:var(--doorman-radius,6px);font-size:.875em}" +
+    ".doorman-sales h4{margin:0 0 .75em;font-size:1em;font-weight:600}" +
+    ".doorman-sales dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:.35em 1em}" +
+    ".doorman-sales dt{opacity:.65}.doorman-sales dd{margin:0}" +
+    ".doorman-sales .doorman-text{margin:1em 0 0}" +
+    ".doorman-sales pre{margin:.4em 0 0;padding:.75em;white-space:pre-wrap;font:inherit;font-size:.95em;border-radius:4px;background:rgba(127,127,127,.1)}";
 
   function injectStyles() {
     if (document.getElementById("doorman-styles")) return;
@@ -274,7 +280,31 @@
     return [frame, link];
   }
 
-  function renderAction(target, action, lead) {
+  // Demo only: what sales would see. The server sends salesView for the demo
+  // page's sample leads, never for real submissions.
+  function salesPanel(view) {
+    var box = el("div", "doorman-sales");
+    box.appendChild(el("h4", null, "What sales sees (demo only)"));
+    var list = el("dl");
+    var bonus = view.bonus && view.bonus.points ? "+" + view.bonus.points + ' ("' + view.bonus.keyword + '")' : "None";
+    [
+      ["Score", view.score === null ? "Not scored" : view.score + " / 100"],
+      ["Path", view.path],
+      ["Reason", view.reason],
+      ["Use case", view.useCase || "None found"],
+      ["Buying signal", view.buyingSignal || "None found"],
+      ["Keyword bonus", bonus],
+    ].forEach(function (row) {
+      list.appendChild(el("dt", null, row[0]));
+      list.appendChild(el("dd", null, String(row[1])));
+    });
+    box.appendChild(list);
+    box.appendChild(el("p", "doorman-text", view.slack ? "Slack alert:" : "No Slack alert: only great fits ping sales."));
+    if (view.slack) box.appendChild(el("pre", null, view.slack));
+    return box;
+  }
+
+  function renderAction(target, action, lead, salesView) {
     // Bot-trap replies and anything unexpected get a plain thank-you.
     if (!action || !action.type) {
       return showPanel(target, [el("h3", "doorman-title", "Thanks, we got it."), el("p", "doorman-text", "We'll be in touch shortly.")]);
@@ -303,6 +333,7 @@
       if (action.button || action.link) children.push(el("br"));
       children.push(retry);
     }
+    if (salesView) children.push(salesPanel(salesView));
     showPanel(target, children);
     if (action.type === "redirect" && action.url) {
       setTimeout(function () { window.top.location.assign(action.url); }, 600);
@@ -329,7 +360,7 @@
       .then(function (result) {
         var action = result.action || null;
         emit(target, "doorman:decided", { formId: settings.formId || null, leadId: result.leadId || null, path: action ? action.path : null, action: action });
-        if (!settings.headless) renderAction(target, action, lead);
+        if (!settings.headless) renderAction(target, action, lead, result.salesView);
       })
       .catch(function (err) {
         var message = errorMessage(err);

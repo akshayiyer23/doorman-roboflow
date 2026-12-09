@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { parseConfig } from "@/lib/config";
 import { isPersonalEmail } from "@/lib/email";
 import { parseLead } from "@/lib/lead";
-import { isPersonalSample, SAMPLE_DOMAIN, SAMPLE_LEADS, sampleEnrichment } from "@/lib/samples";
+import { buildSalesView } from "@/lib/sales-view";
+import { isPersonalSample, isSampleLead, SAMPLE_DOMAIN, SAMPLE_LEADS, sampleEnrichment } from "@/lib/samples";
 import { decidePath, scoreLead } from "@/lib/score";
 
 const config = parseConfig(readFileSync("icp.yaml", "utf8"));
@@ -48,5 +49,37 @@ describe("demo-page sample leads", () => {
   it("are recognized case-insensitively, and nothing else is", () => {
     expect(sampleEnrichment("DANA@samples.doorman.example")).not.toBeNull();
     expect(sampleEnrichment("dana@northline.com")).toBeNull();
+  });
+});
+
+describe("the demo's sales view", () => {
+  const view = (s: (typeof SAMPLE_LEADS)[number], reading = { useCase: "railcar wheel defect detection", buyingSignal: "high" as const }) => {
+    const lead = asLead(s.form);
+    const scored = s.enrichment ? scoreLead(lead, s.enrichment, config.scoring, config.message) : null;
+    const path = s.enrichment && scored ? decidePath(scored, s.enrichment, config).path : "bad";
+    return buildSalesView({ lead, path, scored, reason: "Senior CV engineer at Northline Rail.", reading: s.enrichment ? reading : null, enriched: s.enrichment });
+  };
+
+  it("is for every sample, including the personal-email one, and nobody else", () => {
+    for (const s of SAMPLE_LEADS) expect(isSampleLead(s.form.email)).toBe(true);
+    expect(isSampleLead("dana@northline.com")).toBe(false);
+  });
+
+  it("great: score, path, reason, reading, bonus, and the Slack alert sales would get", () => {
+    const v = view(SAMPLE_LEADS[0]);
+    expect(v).toMatchObject({
+      score: 100, path: "great", reason: "Senior CV engineer at Northline Rail.",
+      useCase: "railcar wheel defect detection", buyingSignal: "high", bonus: { points: 5, keyword: "defect" },
+    });
+    expect(v.slack).toContain("New great-fit demo request");
+    expect(v.slack).toContain("Dana Sample, Senior Computer Vision Engineer at Northline Rail");
+    expect(v.slack).toContain("Fit score: 100/100");
+    expect(v.slack).toContain("Use case: railcar wheel defect detection");
+    expect(v.slack).not.toMatch(/\*|&lt;|&amp;/);
+  });
+
+  it("okay and bad: no Slack alert; the personal-email sample is never scored", () => {
+    expect(view(SAMPLE_LEADS[1])).toMatchObject({ score: 75, path: "okay", slack: null, bonus: { keyword: "robot" } });
+    expect(view(SAMPLE_LEADS[2])).toMatchObject({ score: null, path: "bad", useCase: null, buyingSignal: null, bonus: { points: 0 }, slack: null });
   });
 });

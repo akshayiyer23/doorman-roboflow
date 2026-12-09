@@ -54,7 +54,9 @@ export async function POST(req: NextRequest) {
       return Response.json({ leadId: result.leadId, status: "pending", readToken: result.readToken, retryAfterMs: 1000 }, { headers });
     }
     after(result.runActions);
-    return Response.json({ leadId: result.leadId, status: "decided", action: result.action }, { headers });
+    // salesView is set only for the demo page's sample leads.
+    const salesView = result.salesView ? { salesView: result.salesView } : {};
+    return Response.json({ leadId: result.leadId, status: "decided", action: result.action, ...salesView }, { headers });
   } catch (err) {
     console.error("[doorman] could not save lead:", err instanceof Error ? err.message : err);
     return Response.json({ error: "save_failed" }, { status: 500, headers });

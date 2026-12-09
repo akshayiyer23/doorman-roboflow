@@ -62,6 +62,11 @@ export function sampleEnrichment(email: string): Enrichment | null {
   return findSample(email)?.enrichment ?? null;
 }
 
+// Any of the samples, including the personal-email one.
+export function isSampleLead(email: string): boolean {
+  return Boolean(findSample(email));
+}
+
 // The personal-email sample: treated like a Gmail address (bad fit, no lookup).
 export function isPersonalSample(email: string): boolean {
   return findSample(email)?.enrichment === null;

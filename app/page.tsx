@@ -2,7 +2,7 @@ import { DemoForm } from "./demo-form";
 
 // An unofficial demo: Doorman behind the same four fields as Roboflow's Talk to
 // Sales form. No Roboflow logo or branding, on purpose.
-const REPO_URL = "https://github.com/akshayiyer23/doorman";
+const REPO_URL = "https://github.com/akshayiyer23/doorman-roboflow";
 
 const navLink = "text-sm text-zinc-600 transition-colors hover:text-zinc-900";
 
