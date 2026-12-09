@@ -4,7 +4,7 @@
 
 GitHub shows README images through its image proxy, which doesn't load web
 fonts, so text uses condensed/monospace system fonts that look close to the
-Tallyline site (Anton, JetBrains Mono).
+old demo site (Anton, JetBrains Mono).
 """
 from pathlib import Path
 
@@ -63,11 +63,11 @@ def hero(p):
     steps = ["1. VISITOR SUBMITS FORM", "2. DOORMAN ENRICHES + SCORES", "3. RESULT IN PLACE"]
     for x, s in zip(xs, steps):
         out.append(text(x + pw / 2, 46, s, 15, p["text"], family=DISPLAY, anchor="middle", spacing=0.8))
-    # Panel 1: a Tallyline-style form
+    # Panel 1: a demo form
     x, y = xs[0], top
-    out.append(browser(x, y, pw, ph, p, "tallyline.example"))
-    out.append(text(x + 24, y + 62, "SEE YOUR NUMBERS AGREE", 19, p["text"], family=DISPLAY, spacing=0.3))
-    fields = [("FULL NAME", "Maya Sample"), ("WORK EMAIL", "maya@brightwave.example"), ("COMPANY", "Brightwave"), ("ROLE", "VP of Data")]
+    out.append(browser(x, y, pw, ph, p, "demo.example"))
+    out.append(text(x + 24, y + 62, "TALK TO SALES", 19, p["text"], family=DISPLAY, spacing=0.3))
+    fields = [("FULL NAME", "Dana Sample"), ("EMAIL", "dana@northline.example"), ("PHONE", "+1 555 0100"), ("MESSAGE", "Defects on railcar wheels")]
     fy = y + 88
     for label, value in fields:
         out.append(text(x + 24, fy, label, 8.5, p["muted"], spacing=1.4))
@@ -99,7 +99,7 @@ def hero(p):
     out.append(text(x + 24, y + ph - 22, "~1.2s median, submit to decision", 9, p["muted"], spacing=0.6))
     # Panel 3: the three possible results, great one highlighted
     x = xs[2]
-    out.append(browser(x, y, pw, ph, p, "tallyline.example"))
+    out.append(browser(x, y, pw, ph, p, "demo.example"))
     out.append(text(x + 24, y + 60, "GREAT → BOOKING CALENDAR", 9, p["text"], spacing=1.4))
     gx, gy = x + 24, y + 72
     out.append(f'<rect x="{gx}" y="{gy}" width="{pw - 48}" height="128" fill="{p["field"]}" stroke="{p["accent"]}"/>')

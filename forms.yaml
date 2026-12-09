@@ -4,6 +4,6 @@
 default: icp.yaml
 
 forms:
-  tallyline-home: icp.yaml
+  roboflow-talk-to-sales: icp.yaml
   # A pricing-page form scored against a different ICP:
   # pricing-page: icp/pricing.yaml

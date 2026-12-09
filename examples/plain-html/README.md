@@ -8,7 +8,7 @@ A form Doorman didn't build, wired up with attributes only.
    `DOORMAN_ALLOWED_ORIGINS`, e.g. `DOORMAN_ALLOWED_ORIGINS=http://localhost:8090`, then restart Doorman.
 3. Serve the folder: `npx serve examples/plain-html -l 8090` (or `python3 -m http.server 8090` from inside it).
 4. Open http://localhost:8090 and submit. To test without spending enrichment credits, use a sample lead:
-   email `maya@samples.tallyline.example` (great), `theo@samples.tallyline.example` (okay), or
-   `rosa@samples.tallyline.example` (bad).
+   email `dana@samples.doorman.example` (great), `sam@samples.doorman.example` (okay), or
+   `jordan@samples.doorman.example` (bad: it stands in for a personal email).
 
 The form id `plain-html-example` isn't listed in `forms.yaml`, so it uses the default ICP config.

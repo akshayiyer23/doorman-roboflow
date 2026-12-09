@@ -375,7 +375,7 @@ ${mismatchSummary(shown.results)}
 ## Caveats
 
 - **${mFirst.n} leads is a small sample.** One lead is ${pct(1 / Math.max(mFirst.n, 1))} of accuracy.
-- **One person labeled them**, against the fictional Tallyline ICP.
+- **One person labeled them**, against the ICP in icp.yaml at the time.
 ${tuned ? "- **The \"after tuning\" column is optimistic.** I tuned `icp.yaml` on these same leads, so the first-run column is the honest number.\n" : ""}- **Cold vs. cached:** ${mFirst.runType === "cold"
     ? "The first run paid for real Apollo lookups, so its timings include them. Reruns reuse the cache (free and faster), so their timings aren't cold-start numbers."
     : `The first run was a "${mFirst.runType}", so the cache supplied some or all of its enrichment and its timings are faster than a brand-new visitor would see.`}

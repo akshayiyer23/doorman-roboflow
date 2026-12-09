@@ -51,7 +51,7 @@ personal_email_domains:
 # weights add up to 100. `unknown` is what a signal earns when there's no data
 # (so a missing field doesn't sink a lead), `other` when there is data but it
 # isn't on your list. The `unknown` values add up to 40 (the okay threshold): a
-# lead we know nothing about lands in "okay", same as when enrichment fails. Example ICP: Tallyline (fictional) sells to
+# lead we know nothing about lands in "okay", same as when enrichment fails. Example ICP: a fictional analytics company that sells to
 # data teams at growing B2B software companies.
 # ---------------------------------------------------------------------------
 thresholds:
@@ -76,7 +76,7 @@ path_caps:
     when: { seniority: [senior, entry, intern] }
     max_path: okay
 
-  # Tallyline's sweet spot is 20-1,000 people.
+  # The sweet spot is 20-1,000 people.
   - name: company under 20 people
     when: { employees_below: 20 }
     max_path: okay
@@ -192,7 +192,7 @@ actions:
   bad:
     type: reject
     headline: "Thanks for your interest!"
-    message: "The fastest way to see Tallyline in action is our free trial and docs."
+    message: "The fastest way to see Acme Analytics in action is our free trial and docs."
     button_label: "Start a free trial"
     button_url: "/docs" # relative URLs resolve against this Doorman deployment
     # Shown under the button when the visitor used a personal email, so a real
@@ -204,7 +204,7 @@ actions:
 followups:
   writer: template # "template" (free) or "ai" (Claude personalizes each draft, ~$0.0005/lead)
   sender_name: Akshay
-  product_name: Tallyline
+  product_name: Acme Analytics
   # Fills {{need}} when the visitor left "what do you need" blank.
   need_fallback: getting your metrics into one place
   emails:

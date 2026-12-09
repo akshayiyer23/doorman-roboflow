@@ -8,10 +8,17 @@ import { decidePath, scoreLead } from "@/lib/score";
 
 const config = parseConfig(readFileSync("icp.yaml", "utf8"));
 
+// What embed.js sends for a sample: its message as `need`; the phone stays on the page.
+function asLead(form: (typeof SAMPLE_LEADS)[number]["form"]) {
+  const parsed = parseLead({ name: form.name, email: form.email, need: form.message });
+  if (!parsed.ok) throw new Error(`invalid sample ${form.email}`);
+  return parsed.lead;
+}
+
 describe("demo-page sample leads", () => {
   const enriched = SAMPLE_LEADS.flatMap((s) => (s.enrichment ? [[s.expect, s.form, s.enrichment] as const] : []));
   it.each(enriched)("the %s sample lands on its path through the real rules", (expected, form, enrichment) => {
-    const scored = scoreLead(form, enrichment, config.scoring, config.message);
+    const scored = scoreLead(asLead(form), enrichment, config.scoring, config.message);
     expect(decidePath(scored, enrichment, config).path).toBe(expected);
   });
 
@@ -25,7 +32,7 @@ describe("demo-page sample leads", () => {
 
   it("are valid form submissions, not personal emails, and on a reserved .example domain", () => {
     for (const s of SAMPLE_LEADS) {
-      expect(parseLead(s.form).ok).toBe(true);
+      expect(asLead(s.form).need).toBe(s.form.message);
       expect(isPersonalEmail(s.form.email, config.personal_email_domains)).toBe(false);
       expect(s.form.email.endsWith(`@${SAMPLE_DOMAIN}`)).toBe(true);
     }
@@ -34,8 +41,8 @@ describe("demo-page sample leads", () => {
 
   it("Dana's message earns the keyword bonus, and so does Sam's without reaching great", () => {
     const [dana, sam] = SAMPLE_LEADS;
-    expect(scoreLead(dana.form, dana.enrichment!, config.scoring, config.message)).toMatchObject({ score: 100, bonus: { keyword: "defect" } });
-    expect(scoreLead(sam.form, sam.enrichment!, config.scoring, config.message)).toMatchObject({ score: 75, bonus: { points: 5, keyword: "robot" } });
+    expect(scoreLead(asLead(dana.form), dana.enrichment!, config.scoring, config.message)).toMatchObject({ score: 100, bonus: { keyword: "defect" } });
+    expect(scoreLead(asLead(sam.form), sam.enrichment!, config.scoring, config.message)).toMatchObject({ score: 75, bonus: { points: 5, keyword: "robot" } });
   });
 
   it("are recognized case-insensitively, and nothing else is", () => {

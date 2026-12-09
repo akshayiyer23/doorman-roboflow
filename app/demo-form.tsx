@@ -3,48 +3,33 @@ import { SAMPLE_LEADS } from "@/lib/samples";
 import { SampleLeads } from "./sample-leads";
 
 const input =
-  "w-full rounded-none border border-cream/30 bg-ink px-3 py-2.5 text-[15px] text-cream placeholder:text-taupe transition-colors focus:border-cream focus:outline-none";
-const label = "mb-1.5 short:mb-1 block font-mono text-[11px] uppercase tracking-[0.22em] text-cream/70";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-[15px] text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:outline-none";
+const label = "mb-1 block text-sm font-medium text-zinc-700";
 
 // A plain HTML form on purpose: Doorman's embed.js wires it up exactly the way
-// it would wire up a form on any other website. method="post" keeps typed
-// values out of the URL if someone submits before the script loads.
+// it would wire up a form on any other website. The 4 fields match Roboflow's
+// Talk to Sales form; embed.js sends `message` as the lead's need, and the
+// phone number stays on the page. method="post" keeps typed values out of the
+// URL if someone submits before the script loads.
 export function DemoForm() {
   return (
     <>
-      <form id="tallyline-demo-form" data-doorman="tallyline-home" method="post" className="space-y-3.5 short:space-y-3" noValidate>
-        <div className="grid gap-3.5 short:gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="name" className={label}>Full name</label>
-            <input id="name" name="name" required autoComplete="name" className={input} />
-          </div>
-          <div>
-            <label htmlFor="email" className={label}>Work email</label>
-            <input id="email" name="email" type="email" required autoComplete="email" className={input} />
-          </div>
-          <div>
-            <label htmlFor="company" className={label}>Company</label>
-            <input id="company" name="company" required autoComplete="organization" className={input} />
-          </div>
-          <div>
-            <label htmlFor="role" className={label}>Role</label>
-            <input id="role" name="role" autoComplete="organization-title" placeholder="e.g. Head of Data" className={input} />
-          </div>
+      <form id="talk-to-sales-form" data-doorman="roboflow-talk-to-sales" method="post" className="space-y-4" noValidate>
+        <div>
+          <label htmlFor="name" className={label}>Full name</label>
+          <input id="name" name="name" required autoComplete="name" className={input} />
         </div>
         <div>
-          <label htmlFor="team_size" className={label}>Team size</label>
-          <select id="team_size" name="team_size" defaultValue="" className={`${input} select-chevron appearance-none`}>
-            <option value="" disabled>Choose one</option>
-            <option>1-10</option>
-            <option>11-50</option>
-            <option>51-200</option>
-            <option>201-1000</option>
-            <option>1000+</option>
-          </select>
+          <label htmlFor="email" className={label}>Email</label>
+          <input id="email" name="email" type="email" required autoComplete="email" className={input} />
         </div>
         <div>
-          <label htmlFor="need" className={label}>What do you need help with?</label>
-          <textarea id="need" name="need" rows={2} className={`${input} short:h-11`} />
+          <label htmlFor="phone" className={label}>Phone</label>
+          <input id="phone" name="phone" type="tel" autoComplete="tel" className={input} />
+        </div>
+        <div>
+          <label htmlFor="message" className={label}>Message</label>
+          <textarea id="message" name="message" rows={3} className={input} />
         </div>
         {/* Honeypot: hidden from people, tempting to bots. */}
         <div aria-hidden="true" className="hidden">
@@ -53,12 +38,12 @@ export function DemoForm() {
         </div>
         <button
           type="submit"
-          className="w-full bg-oxblood px-4 py-3 font-mono text-xs uppercase tracking-[0.24em] text-cream transition-colors hover:bg-oxblood-hover disabled:opacity-60"
+          className="w-full rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-60"
         >
-          Book a demo
+          Submit
         </button>
       </form>
-      <SampleLeads formId="tallyline-demo-form" samples={SAMPLE_LEADS.map(({ expect, form }) => ({ expect, form }))} />
+      <SampleLeads formId="talk-to-sales-form" samples={SAMPLE_LEADS.map(({ expect, form }) => ({ expect, form }))} />
       <Script src="/embed.js" />
     </>
   );

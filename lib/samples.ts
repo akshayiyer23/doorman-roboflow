@@ -8,7 +8,9 @@ export const SAMPLE_DOMAIN = "samples.doorman.example";
 
 type Sample = {
   expect: "great" | "okay" | "bad";
-  form: { name: string; email: string; company: string; role: string; team_size: string; need: string };
+  // What the sample types into the demo's 4 fields. embed.js sends `message`
+  // as the lead's `need`; the phone stays on the page.
+  form: { name: string; email: string; phone: string; message: string };
   // null: the sample stands in for a personal (Gmail-style) email, so it takes
   // the personal-email path and is never enriched or scored.
   enrichment: Enrichment | null;
@@ -23,8 +25,8 @@ export const SAMPLE_LEADS: Sample[] = [
   {
     expect: "great",
     form: {
-      name: "Dana Sample", email: `dana@${SAMPLE_DOMAIN}`, company: "Northline Rail", role: "Senior Computer Vision Engineer",
-      team_size: "10000+", need: "We want to detect defects on railcar wheels from our yard cameras.",
+      name: "Dana Sample", email: `dana@${SAMPLE_DOMAIN}`, phone: "+1 555 0100",
+      message: "We want to detect defects on railcar wheels from our yard cameras.",
     },
     enrichment: {
       personFound: true,
@@ -35,8 +37,8 @@ export const SAMPLE_LEADS: Sample[] = [
   {
     expect: "okay",
     form: {
-      name: "Sam Sample", email: `sam@${SAMPLE_DOMAIN}`, company: "Gripwise Robotics", role: "ML Engineer", team_size: "51-200",
-      need: "Exploring vision for our robot arms, early stage.",
+      name: "Sam Sample", email: `sam@${SAMPLE_DOMAIN}`, phone: "+1 555 0101",
+      message: "Exploring vision for our robot arms, early stage.",
     },
     enrichment: {
       personFound: true,
@@ -47,8 +49,8 @@ export const SAMPLE_LEADS: Sample[] = [
   {
     expect: "bad",
     form: {
-      name: "Jordan Sample", email: `jordan@${SAMPLE_DOMAIN}`, company: "Student", role: "Student", team_size: "1-10",
-      need: "Student working on a class project.",
+      name: "Jordan Sample", email: `jordan@${SAMPLE_DOMAIN}`, phone: "+1 555 0102",
+      message: "Student working on a class project.",
     },
     enrichment: null,
   },

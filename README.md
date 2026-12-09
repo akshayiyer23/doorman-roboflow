@@ -15,7 +15,7 @@ Then it shows a booking calendar, a thank-you with follow-ups, or a polite redir
 
 <br><br>
 
-<img src="docs/assets/demo.gif" alt="Demo: clicking the 'Great fit' sample lead on the Tallyline demo form replaces the form with a booking calendar" width="420">
+<img src="docs/assets/demo.gif" alt="Demo: clicking the 'Great fit' sample lead on the demo form replaces the form with a booking calendar" width="420">
 
 <br><br>
 
@@ -133,8 +133,8 @@ any Clay plan. [Build guide →](docs/clay-signals.md)
 <script src="https://YOUR-DOORMAN.vercel.app/embed.js" async></script>
 ```
 
-To test without spending credits, use a sample lead: `maya@`, `theo@`, or `rosa@samples.tallyline.example` (great,
-okay, bad). A complete unstyled page is in [`examples/plain-html/`](examples/plain-html).
+To test without spending credits, use a sample lead: `dana@`, `sam@`, or `jordan@samples.doorman.example` (great,
+okay, bad; Jordan stands in for a personal email). A complete unstyled page is in [`examples/plain-html/`](examples/plain-html).
 
 <details>
 <summary><b>Environment variables</b></summary>

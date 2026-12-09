@@ -12,7 +12,6 @@ describe("parseLead error messages", () => {
     expect(errorsFor({})).toEqual({
       name: ["Please enter your name"],
       email: ["Please enter your work email"],
-      company: ["Please enter your company"],
     });
   });
 
@@ -20,7 +19,6 @@ describe("parseLead error messages", () => {
     expect(errorsFor({ name: "  ", email: "", company: "" })).toEqual({
       name: ["Please enter your name"],
       email: ["Please enter your work email"],
-      company: ["Please enter your company"],
     });
   });
 
@@ -48,5 +46,13 @@ describe("parseLead error messages", () => {
     const ok = parseLead({ name: " Ada ", email: "Ada@Example.COM", company: "Example", website: "x" });
     expect(ok).toMatchObject({ ok: true, isBot: true, lead: { name: "Ada", email: "ada@example.com" } });
     if (ok.ok) expect(ok.lead).not.toHaveProperty("website");
+  });
+
+  it("uses the email's domain as the company when the form has no company field", () => {
+    expect(parseLead({ name: "Dana", email: "Dana@Northline.example", need: "Defects" })).toMatchObject({
+      ok: true, lead: { company: "northline.example", need: "Defects" },
+    });
+    expect(parseLead({ name: "Dana", email: "d@northline.example", company: "  " })).toMatchObject({ lead: { company: "northline.example" } });
+    expect(parseLead({ name: "Dana", email: "d@northline.example", company: "Northline Rail" })).toMatchObject({ lead: { company: "Northline Rail" } });
   });
 });
