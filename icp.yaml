@@ -72,6 +72,11 @@ thresholds:
 #                           no known industry also matches (it can't show it's software)
 # A cap never fires on missing seniority or employee data: it needs evidence.
 path_caps:
+  # Interns aren't buyers, however good their company looks.
+  - name: intern
+    when: { seniority: [intern] }
+    max_path: okay
+
   # Roboflow's buyers are mid-size to very large companies.
   - name: company under 50 people
     when: { employees_below: 50 }

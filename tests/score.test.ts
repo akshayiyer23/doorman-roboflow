@@ -106,6 +106,12 @@ describe("shipped rules: individual contributors can be great", () => {
     expect(decide({}, enrichment({ person: { title: "Senior Quality Engineer", seniority: "senior" }, company: dreamCompany })).path).toBe("great");
   });
 
+  it("caps an intern at a dream company to okay, even when the score says great", () => {
+    const data = enrichment({ person: { title: "Quality Intern", seniority: "intern" }, company: dreamCompany });
+    expect(score({}, data).score).toBe(75);
+    expect(decide({}, data)).toEqual({ path: "okay", cappedBy: "intern (intern)" });
+  });
+
   it("didn't change any weights", () => {
     const weights = Object.fromEntries(Object.entries(config.scoring).map(([k, v]) => [k, v.weight]));
     expect(weights).toEqual({ company_size: 30, industry: 20, seniority: 25, role: 10, funding: 15 });
