@@ -1,6 +1,6 @@
 import "server-only";
 import { createFollowupDrafts } from "./actions/followups";
-import { buildSlackMessage, sendSlackAlert } from "./actions/slack";
+import { buildSlackMessage, demoSlackEnabled, sendSlackAlert } from "./actions/slack";
 import { loadConfig, type IcpConfig } from "./config";
 import { db } from "./db";
 import { isPersonalEmail } from "./email";
@@ -240,8 +240,9 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
     let extraCost = 0;
     if (input.isEval) {
       actions = { skipped: "eval" }; // the eval measures decisions; it must not ping sales or draft emails
-    } else if (input.isSample) {
-      actions = { skipped: "sample" }; // demo-page sample leads: anyone can click them, so they can't ping sales
+    } else if (input.isSample && !(path === "great" && demoSlackEnabled())) {
+      // Demo-page sample leads: anyone can click them, so they don't ping sales (except great ones with DOORMAN_DEMO_SLACK, locally).
+      actions = { skipped: "sample" };
     } else if (path === "great" && enriched && scored) {
       actions = { slack: await sendSlackAlert(buildSlackMessage(lead, enriched, scored.score, reason.text, reading)) };
     } else if (path === "okay") {

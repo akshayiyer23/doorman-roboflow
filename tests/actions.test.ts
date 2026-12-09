@@ -12,7 +12,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 
 const { parseConfig } = await import("@/lib/config");
 const { buildAction, normalizeCalLink } = await import("@/lib/result");
-const { buildSlackMessage, sendSlackAlert, slackEscape, slackPreview } = await import("@/lib/actions/slack");
+const { buildSlackMessage, demoSlackEnabled, sendSlackAlert, slackEscape, slackPreview } = await import("@/lib/actions/slack");
 const { createFollowupDrafts, templateDrafts, templateVars } = await import("@/lib/actions/followups");
 type Lead = import("@/lib/lead").Lead;
 type Enrichment = import("@/lib/enrich/types").Enrichment;
@@ -110,6 +110,14 @@ describe("Slack alert", () => {
     const text = slackPreview(buildSlackMessage({ ...lead, need: "a & <b>" }, data, 92, "Textbook buyer."));
     expect(text.split("\n").slice(0, 4)).toEqual(["New great-fit demo request", "Ada Example, VP Data at Acme Inc", "Textbook buyer.", "Fit score: 92/100"]);
     expect(text).toContain('"a & <b>"');
+  });
+
+  it("DOORMAN_DEMO_SLACK: off by default, on only for exactly 'true', never in production", () => {
+    expect(demoSlackEnabled({})).toBe(false);
+    expect(demoSlackEnabled({ DOORMAN_DEMO_SLACK: "1" })).toBe(false);
+    expect(demoSlackEnabled({ DOORMAN_DEMO_SLACK: "true", NODE_ENV: "development" })).toBe(true);
+    expect(demoSlackEnabled({ DOORMAN_DEMO_SLACK: "true", NODE_ENV: "production" })).toBe(false);
+    expect(demoSlackEnabled({ DOORMAN_DEMO_SLACK: "true", NODE_ENV: "development", VERCEL_ENV: "production" })).toBe(false);
   });
 
   it("skips quietly without a webhook, reports failures, never throws", async () => {

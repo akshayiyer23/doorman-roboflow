@@ -68,6 +68,13 @@ export function slackPreview(message: { blocks: SlackBlock[] }): string {
     .join("\n");
 }
 
+// DOORMAN_DEMO_SLACK=true: great-fit sample leads post their Slack alert for
+// real, so a local demo can show it landing. Never on in production: anyone
+// can click a sample there, so it's ignored even if someone sets it.
+export function demoSlackEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.DOORMAN_DEMO_SLACK === "true" && env.NODE_ENV !== "production" && env.VERCEL_ENV !== "production";
+}
+
 // Posts to a Slack incoming webhook. Never throws: a Slack outage must not
 // affect the visitor or lose the lead (it's already in Supabase).
 export async function sendSlackAlert(message: object): Promise<SlackOutcome> {
