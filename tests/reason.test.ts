@@ -9,7 +9,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 });
 
 const { parseConfig } = await import("@/lib/config");
-const { aiCostUsd, aiReason, fallbackReason, isGoodNote, personalEmailReason, templateReason, visitorNote, withUseCase } = await import("@/lib/reason");
+const { aiCostUsd, aiReason, fallbackReason, isGoodNote, personalEmailReason, templateReason, visitorNote } = await import("@/lib/reason");
 const { scoreLead } = await import("@/lib/score");
 type Lead = import("@/lib/lead").Lead;
 
@@ -47,13 +47,8 @@ describe("template reasons (free)", () => {
     expect(templateReason(lead, big, scoreLead(lead, big, config.scoring))).toContain("~12,000 employees");
   });
 
-  it("adds the use case after the note, only when there is one", () => {
-    expect(withUseCase("VP Data at Acme.", "defect detection on rail yard cameras")).toBe("VP Data at Acme; use case: defect detection on rail yard cameras.");
-    expect(withUseCase("VP Data at Acme.", null)).toBe("VP Data at Acme.");
-  });
-
   it("explains personal emails and fallbacks", () => {
-    expect(personalEmailReason("x@gmail.com")).toBe("Personal email (gmail.com), so no enrichment was run.");
+    expect(personalEmailReason()).toBe("Personal email, so no enrichment was run.");
     expect(fallbackReason("apollo_timeout")).toMatch(/^Couldn't enrich: Apollo didn't answer in time\./);
   });
 });

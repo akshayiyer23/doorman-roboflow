@@ -19,12 +19,15 @@ const SYSTEM_PROMPT = [
   "You read the message a visitor typed into a \"Talk to sales\" form and pull out two facts for the sales team.",
   'Reply with JSON only, no other text: {"use_case": "...", "buying_signal": "high" | "medium" | "low"}',
   'use_case: what they want to do, as a plain phrase of 3 to 10 words, e.g. "defect detection on a production line". Use "unclear" if the message doesn\'t say.',
-  "buying_signal: high = a concrete project, timeline, or budget; medium = a real problem they're exploring; low = curiosity, study, or no business need.",
+  "buying_signal:",
+  '- high: the message names a specific use case or problem, e.g. "detect defects on our production line" or "count pallets from our warehouse cameras".',
+  '- medium: they are exploring or at an early stage, e.g. "exploring vision for our robots, early stage".',
+  '- low: no use case, or not a buyer, e.g. a student, a class project, or just curious.',
   VISITOR_NOTE_RULE,
 ].join("\n");
 
-// The reply must be exactly this shape. The use case lands in the reason line
-// and in Slack, so it must be a short single phrase with no links or markup.
+// The reply must be exactly this shape. The use case lands in Slack and the
+// lead's row, so it must be a short single phrase with no links or markup.
 const Reply = z
   .object({
     use_case: z

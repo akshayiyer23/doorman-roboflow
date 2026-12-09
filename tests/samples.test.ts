@@ -76,6 +76,8 @@ describe("the demo's sales view", () => {
     expect(v.slack).toContain("Fit score: 100/100");
     expect(v.slack).toContain("Use case: railcar wheel defect detection");
     expect(v.slack).not.toMatch(/\*|&lt;|&amp;/);
+    // The use case has its own line, so the reason line doesn't repeat it.
+    expect(v.slack!.match(/railcar wheel defect detection/g)).toHaveLength(1);
   });
 
   it("okay and bad: no Slack alert; the personal-email sample is never scored", () => {

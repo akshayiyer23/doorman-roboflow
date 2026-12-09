@@ -10,7 +10,7 @@ import { sendToClay } from "./enrich/clay";
 import type { EnrichOutcome } from "./enrich/types";
 import type { Lead } from "./lead";
 import { readMessage, type MessageReading } from "./message";
-import { aiCostUsd, aiReason, fallbackReason, personalEmailReason, templateReason, withUseCase, type Reason } from "./reason";
+import { aiCostUsd, aiReason, fallbackReason, personalEmailReason, templateReason, type Reason } from "./reason";
 import { buildSalesView, type SalesView } from "./sales-view";
 import { isPersonalSample, isSampleLead, sampleEnrichment } from "./samples";
 import { decidePath, scoreLead, type Path, type ScoreResult } from "./score";
@@ -172,7 +172,7 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
 
   if (enrichment === null) {
     path = "bad"; // personal inbox: no credits or tokens spent
-    reason = freeReason(personalEmailReason(lead.email));
+    reason = freeReason(personalEmailReason());
   } else if (!enrichment.ok) {
     path = "okay"; // enrichment failed: never lose the lead
     reason = freeReason(fallbackReason(enrichment.fallbackReason));
@@ -186,7 +186,6 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
         : await aiReason(lead, enrichment.data, scored, path, config.reason);
   }
   const scoreMs = Date.now() - scoreStarted - reason.ms;
-  if (reading?.useCase) reason = { ...reason, text: withUseCase(reason.text, reading.useCase) };
   const costUsd =
     input.enrichCostUsd + aiCostUsd(reason, config.pricing) + (reading ? aiCostUsd({ ...reading, text: "", source: "ai" }, config.pricing) : 0);
 

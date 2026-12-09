@@ -1,7 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { IcpConfig } from "./config";
-import { emailDomain } from "./email";
 import type { Enrichment, FallbackReason } from "./enrich/types";
 import type { Lead } from "./lead";
 import type { Path, ScoreResult, SignalResult } from "./score";
@@ -25,8 +24,8 @@ const FALLBACK_TEXT: Record<FallbackReason, string> = {
   clay_no_match: "Clay found no data on this person or company",
 };
 
-export function personalEmailReason(email: string): string {
-  return `Personal email (${emailDomain(email)}), so no enrichment was run.`;
+export function personalEmailReason(): string {
+  return "Personal email, so no enrichment was run.";
 }
 
 export function fallbackReason(reason: FallbackReason): string {
@@ -55,13 +54,6 @@ export function templateReason(lead: Lead, data: Enrichment, result: ScoreResult
   ].filter(Boolean);
   const who = title ? `${title} at ${company}` : company;
   return `${who}${details.length ? ` (${details.join(", ")})` : ""}.`;
-}
-
-// "…; use case: defect detection on railcar wheels." The use case comes from
-// the message reader and is added after the note is checked, so it never
-// counts against the note's word limit.
-export function withUseCase(text: string, useCase: string | null | undefined): string {
-  return useCase ? `${text.replace(/[.\s]+$/, "")}; use case: ${useCase}.` : text;
 }
 
 // The prompt-injection guard for every Claude call that sees visitor text:
