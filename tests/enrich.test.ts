@@ -46,6 +46,18 @@ describe("isPersonalEmail", () => {
     expect(isPersonalEmail("someone@GMAIL.com", ["gmail.com"])).toBe(true);
     expect(isPersonalEmail("someone@gmail.company.com", ["gmail.com"])).toBe(false);
   });
+
+  it('treats an entry starting with "." as a suffix: ".edu" covers every school', () => {
+    expect(isPersonalEmail("student@stanford.edu", [".edu"])).toBe(true);
+    expect(isPersonalEmail("x@cs.MIT.edu", [".edu"])).toBe(true);
+    expect(isPersonalEmail("x@edu.com", [".edu"])).toBe(false);
+    expect(isPersonalEmail("x@schedu", [".edu"])).toBe(false);
+  });
+
+  it("ships with .edu in the personal list", () => {
+    const config = parseConfig(readFileSync("icp.yaml", "utf8"));
+    expect(isPersonalEmail("jordan@university.edu", config.personal_email_domains)).toBe(true);
+  });
 });
 
 describe("enrichWithApollo", () => {

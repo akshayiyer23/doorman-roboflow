@@ -11,6 +11,7 @@ export type ResultAction = {
   calLink?: string; // embed
   url?: string; // redirect
   button?: { label: string; url: string };
+  link?: { label: string; url: string }; // reject: a secondary text link under the button
   retry?: string; // reject, personal-email leads only
 };
 
@@ -41,6 +42,7 @@ export function buildAction(
         headline: a.headline,
         message: a.message,
         ...(a.button_label && a.button_url ? { button: { label: a.button_label, url: absolute(a.button_url, opts.origin) } } : {}),
+        ...(a.type === "reject" && a.link_label && a.link_url ? { link: { label: a.link_label, url: absolute(a.link_url, opts.origin) } } : {}),
         ...(a.type === "reject" && opts.personalEmail && a.personal_email_retry ? { retry: a.personal_email_retry } : {}),
       };
   }

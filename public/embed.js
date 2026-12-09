@@ -289,11 +289,18 @@
       button.target = "_top";
       children.push(button);
     }
+    if (action.link) {
+      var link = el("a", "doorman-link", action.link.label);
+      link.href = action.link.url;
+      link.target = "_top";
+      if (action.button) children.push(el("br"));
+      children.push(link);
+    }
     if (action.retry) {
       var retry = el("button", "doorman-link", action.retry);
       retry.type = "button";
       retry.addEventListener("click", function () { backToForm(target); });
-      if (action.button) children.push(el("br"));
+      if (action.button || action.link) children.push(el("br"));
       children.push(retry);
     }
     showPanel(target, children);

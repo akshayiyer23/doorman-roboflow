@@ -3,15 +3,24 @@ import { describe, expect, it } from "vitest";
 import { parseConfig } from "@/lib/config";
 import { isPersonalEmail } from "@/lib/email";
 import { parseLead } from "@/lib/lead";
-import { SAMPLE_DOMAIN, SAMPLE_LEADS, sampleEnrichment } from "@/lib/samples";
+import { isPersonalSample, SAMPLE_DOMAIN, SAMPLE_LEADS, sampleEnrichment } from "@/lib/samples";
 import { decidePath, scoreLead } from "@/lib/score";
 
 const config = parseConfig(readFileSync("icp.yaml", "utf8"));
 
 describe("demo-page sample leads", () => {
-  it.each(SAMPLE_LEADS.map((s) => [s.expect, s] as const))("the %s sample lands on its path through the real rules", (expected, s) => {
-    const scored = scoreLead(s.form, s.enrichment, config.scoring);
-    expect(decidePath(scored, s.enrichment, config).path).toBe(expected);
+  const enriched = SAMPLE_LEADS.flatMap((s) => (s.enrichment ? [[s.expect, s.form, s.enrichment] as const] : []));
+  it.each(enriched)("the %s sample lands on its path through the real rules", (expected, form, enrichment) => {
+    const scored = scoreLead(form, enrichment, config.scoring);
+    expect(decidePath(scored, enrichment, config).path).toBe(expected);
+  });
+
+  it("the sample without enrichment stands in for a personal email: bad, never scored", () => {
+    const personal = SAMPLE_LEADS.filter((s) => s.enrichment === null);
+    expect(personal.map((s) => s.expect)).toEqual(["bad"]);
+    for (const s of personal) expect(isPersonalSample(s.form.email)).toBe(true);
+    for (const s of SAMPLE_LEADS.filter((s) => s.enrichment)) expect(isPersonalSample(s.form.email)).toBe(false);
+    expect(isPersonalSample("jordan@gmail.com")).toBe(false);
   });
 
   it("are valid form submissions, not personal emails, and on a reserved .example domain", () => {
@@ -24,7 +33,7 @@ describe("demo-page sample leads", () => {
   });
 
   it("are recognized case-insensitively, and nothing else is", () => {
-    expect(sampleEnrichment("MAYA@samples.tallyline.example")).not.toBeNull();
-    expect(sampleEnrichment("maya@brightwave.com")).toBeNull();
+    expect(sampleEnrichment("DANA@samples.doorman.example")).not.toBeNull();
+    expect(sampleEnrichment("dana@northline.com")).toBeNull();
   });
 });

@@ -75,7 +75,7 @@ describe("aiReason", () => {
     const { system, messages } = create.mock.calls[0][0];
     const facts = messages[0].content.split("\n<visitor_note>")[0];
     expect(facts).not.toMatch(/score|point|signal/i);
-    expect(JSON.parse(facts)).toMatchObject({ fit: "great", highlights: { seniority: "vp", "job title": "VP Data" }, concerns: {} });
+    expect(JSON.parse(facts)).toMatchObject({ fit: "great", highlights: { seniority: "vp" }, concerns: {} });
     expect(system).toMatch(/Never use the words score/);
   });
 

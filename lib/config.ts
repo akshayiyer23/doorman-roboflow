@@ -46,7 +46,15 @@ export const ResultActionConfig = z.discriminatedUnion("type", [
   z.object({ type: z.literal("embed"), headline: text, message: text, cal_link: text.optional() }).strict(),
   z.object({ type: z.literal("message"), headline: text, message: text, ...button }).strict(),
   z.object({ type: z.literal("redirect"), url: text, headline: text.default("One moment..."), message: text.optional() }).strict(),
-  z.object({ type: z.literal("reject"), headline: text, message: text, ...button, personal_email_retry: text.optional() }).strict(),
+  z.object({
+    type: z.literal("reject"),
+    headline: text,
+    message: text,
+    ...button,
+    link_label: text.optional(),
+    link_url: text.optional(),
+    personal_email_retry: text.optional(),
+  }).strict(),
 ]);
 export type ResultActionConfig = z.infer<typeof ResultActionConfig>;
 

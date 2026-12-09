@@ -36,7 +36,9 @@ describe("buildAction: the 4 result actions", () => {
     expect(buildAction("great", opts, config.actions)).toMatchObject({ path: "great", type: "embed", calLink: "ada/30min" });
     expect(buildAction("okay", opts, config.actions)).toMatchObject({ path: "okay", type: "message" });
     expect(buildAction("bad", opts, config.actions)).toMatchObject({
-      path: "bad", type: "reject", button: { label: "Start a free trial", url: "https://doorman.example/docs" },
+      path: "bad", type: "reject",
+      button: { label: "Start for free", url: "https://app.roboflow.com/" },
+      link: { label: "Read the docs", url: "https://docs.roboflow.com/" },
     });
   });
 
@@ -58,6 +60,13 @@ describe("buildAction: the 4 result actions", () => {
   it("reject: offers the work-email retry only to personal emails", () => {
     expect(buildAction("bad", opts, config.actions)).not.toHaveProperty("retry");
     expect(buildAction("bad", { ...opts, personalEmail: true }, config.actions).retry).toMatch(/work email/);
+  });
+
+  it("reject: a secondary link only when both label and url are set, made absolute", () => {
+    const bad = { type: "reject" as const, headline: "H", message: "M" };
+    expect(buildAction("bad", opts, { ...config.actions, bad: { ...bad, link_label: "Docs" } })).not.toHaveProperty("link");
+    expect(buildAction("bad", opts, { ...config.actions, bad: { ...bad, link_label: "Docs", link_url: "/docs" } }).link)
+      .toEqual({ label: "Docs", url: "https://doorman.example/docs" });
   });
 
   it("message: a button only when both label and url are set", () => {
@@ -109,9 +118,9 @@ describe("follow-up drafts", () => {
     const drafts = templateDrafts(templateVars(lead, data, config.followups), config.followups);
     expect(drafts.map((d) => [d.step, d.send_after_days])).toEqual([[1, 1], [2, 4], [3, 10]]);
     for (const d of drafts) expect(d.subject + d.body).not.toMatch(/\{\{|\}\}/);
-    expect(drafts[0].subject).toBe("Tallyline for Acme"); // the name they typed, not Apollo's "Acme Inc"
+    expect(drafts[0].subject).toBe("Roboflow for Acme"); // the name they typed, not Apollo's "Acme Inc"
     expect(drafts[0].body).toContain('Hi Ada,');
-    expect(drafts[0].body).toContain('You mentioned "our dashboards disagree on revenue". Tallyline defines revenue, pipeline');
+    expect(drafts[0].body).toContain('You mentioned "our dashboards disagree on revenue". Roboflow takes a team from labeled images');
   });
 
   it("reads like a person wrote it: no stock openers, one ask, short", () => {
@@ -134,8 +143,8 @@ describe("follow-up drafts", () => {
 
   it("uses the fallback phrase when the visitor didn't say what they need", () => {
     const drafts = templateDrafts(templateVars({ ...lead, need: undefined }, null, config.followups), config.followups);
-    expect(drafts[0].body).toContain("You mentioned getting your metrics into one place. Tallyline defines");
-    expect(drafts[0].subject).toBe("Tallyline for Acme");
+    expect(drafts[0].body).toContain("You mentioned getting a computer vision model into production. Roboflow takes");
+    expect(drafts[0].subject).toBe("Roboflow for Acme");
   });
 
   it("saves 3 drafts and never sets a status (the table only allows 'draft')", async () => {

@@ -23,7 +23,7 @@ describe("export filtering", () => {
     lead({ id: "great", email: "great@acme.example", path: "great" }),
     lead({ id: "bad", email: "bad@acme.example", path: "bad" }),
     lead({ id: "eval", email: "eval@acme.example", is_eval: true }),
-    lead({ id: "sample", email: "theo@samples.tallyline.example" }),
+    lead({ id: "sample", email: "sam@samples.doorman.example" }),
     lead({ id: "undecided", email: "u@acme.example", decided_at: null }),
     lead({ id: "future", email: "f@acme.example", decided_at: new Date(NOW.getTime() + 60_000).toISOString() }),
   ];
@@ -61,7 +61,7 @@ describe("export filtering", () => {
   });
 
   it("a sample lead stays out even with --include-test-domains", () => {
-    expect(ids({ days: 7, includeEval: true }, [lead({ id: "sample", email: "maya@samples.tallyline.example" })])).toEqual([]);
+    expect(ids({ days: 7, includeEval: true }, [lead({ id: "sample", email: "dana@samples.doorman.example" })])).toEqual([]);
   });
 
   it("recognizes only reserved domains as test domains", () => {

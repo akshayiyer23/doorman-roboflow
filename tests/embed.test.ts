@@ -95,6 +95,23 @@ describe("attribute mapping", () => {
     expect(button.disabled).toBe(false);
   });
 
+  it("reject: renders the secondary link under the button, then the retry", async () => {
+    fetchMock.mockResolvedValueOnce(decided("bad", "reject", {
+      button: { label: "Start", url: "https://app.example/" },
+      link: { label: "Read the docs", url: "https://docs.example/" },
+      retry: "Try your work email",
+    }));
+    loadPage(`<form data-doorman><input name="email" value="a@acme.example"></form>`);
+    const form = document.querySelector("form")!;
+    form.requestSubmit();
+    await vi.waitFor(() => expect(form.hidden).toBe(true));
+    const panel = form.nextElementSibling as HTMLElement;
+    const link = panel.querySelector("a.doorman-link")!;
+    expect(link.textContent).toBe("Read the docs");
+    expect(link.getAttribute("href")).toBe("https://docs.example/");
+    expect([...panel.querySelectorAll(".doorman-button, .doorman-link")].map((e) => e.textContent)).toEqual(["Start", "Read the docs", "Try your work email"]);
+  });
+
   it("renders server text as text, never as HTML", async () => {
     fetchMock.mockResolvedValueOnce(decided("okay", "message", { headline: '<img src=x onerror="alert(1)">' }));
     loadPage(`<form data-doorman><input name="email" value="a@acme.example"></form>`);

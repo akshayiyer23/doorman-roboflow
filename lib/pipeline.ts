@@ -10,7 +10,7 @@ import { sendToClay } from "./enrich/clay";
 import type { EnrichOutcome } from "./enrich/types";
 import type { Lead } from "./lead";
 import { aiCostUsd, aiReason, fallbackReason, personalEmailReason, templateReason, type Reason } from "./reason";
-import { sampleEnrichment } from "./samples";
+import { isPersonalSample, sampleEnrichment } from "./samples";
 import { decidePath, scoreLead, type Path, type ScoreResult } from "./score";
 import { buildAction, type ResultAction } from "./result";
 import { newReadToken, signedCallbackUrl } from "./sign";
@@ -40,7 +40,7 @@ export async function processLead(lead: Lead, ctx: LeadContext): Promise<Decided
   // Each form can have its own ICP config (forms.yaml); unknown forms use the default.
   const config = loadConfig(lead.form_id);
   const mode = ctx.mode ?? config.enrichment;
-  const personal = isPersonalEmail(lead.email, config.personal_email_domains);
+  const personal = isPersonalEmail(lead.email, config.personal_email_domains) || isPersonalSample(lead.email);
   // Demo-page sample leads carry their own enrichment: no Apollo, no Clay, no Slack, no drafts.
   const sample = sampleEnrichment(lead.email);
   const base = { lead, config, mode, personal, createdAtMs, origin: ctx.origin, isEval: Boolean(ctx.isEval), isSample: Boolean(sample) };
@@ -227,6 +227,7 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
     } else if (path === "great" && enriched && scored) {
       actions = { slack: await sendSlackAlert(buildSlackMessage(lead, enriched, scored.score, reason.text)) };
     } else if (path === "okay") {
+      // Demo only: in production, okay leads hand off to Roboflow's existing email follow-up instead of these drafts.
       const followups = await createFollowupDrafts(leadId, lead, enriched, config);
       extraCost = aiCostUsd({ ...followups, text: "", source: "ai", ms: 0 }, config.pricing);
       actions = { followups: { status: followups.status, count: followups.count, writer: followups.writer } };

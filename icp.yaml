@@ -18,8 +18,10 @@ limits:
   cache_days: 90
 
 # Free/personal inboxes. These leads go straight to the "bad fit" path, and no
-# enrichment credits are spent on them.
+# enrichment credits are spent on them. An entry starting with "." matches every
+# domain under it: ".edu" covers stanford.edu, cs.mit.edu, and so on.
 personal_email_domains:
+  - .edu
   - gmail.com
   - googlemail.com
   - yahoo.com
@@ -51,12 +53,13 @@ personal_email_domains:
 # weights add up to 100. `unknown` is what a signal earns when there's no data
 # (so a missing field doesn't sink a lead), `other` when there is data but it
 # isn't on your list. The `unknown` values add up to 40 (the okay threshold): a
-# lead we know nothing about lands in "okay", same as when enrichment fails. Example ICP: Tallyline (fictional) sells to
-# data teams at growing B2B software companies.
+# lead we know nothing about lands in "okay", same as when enrichment fails.
+# Example ICP (unofficial demo): Roboflow, a computer vision platform, selling to
+# large industrial companies.
 # ---------------------------------------------------------------------------
 thresholds:
-  great: 70 # score >= 70: book a call right away
-  okay: 40  # 40-69: thanks page + follow-up drafts. Below 40: polite redirect.
+  great: 75 # score >= 75: book a call right away
+  okay: 40  # 40-74: thanks page + follow-up drafts. Below 40: polite redirect.
 
 # Hard rules applied after scoring. A cap can only lower a lead's path, never
 # raise it, and the weights below are untouched. Every condition in `when` must
@@ -69,33 +72,9 @@ thresholds:
 #                           no known industry also matches (it can't show it's software)
 # A cap never fires on missing seniority or employee data: it needs evidence.
 path_caps:
-  # Individual contributors aren't buyers, however good their company looks.
-  # Apollo's IC levels are senior, entry, and intern. Remove "senior" to let
-  # senior ICs (e.g. "Senior Data Analyst") reach "great".
-  - name: individual contributor
-    when: { seniority: [senior, entry, intern] }
-    max_path: okay
-
-  # Tallyline's sweet spot is 20-1,000 people.
-  - name: company under 20 people
-    when: { employees_below: 20 }
-    max_path: okay
-  - name: company over 1,000 people
-    when: { employees_above: 1000 }
-    max_path: okay
-
-  # Only software companies can be great. Apollo files most SaaS companies under
-  # "information technology & services" (LinkedIn's older taxonomy), so it's on
-  # the list; the newer LinkedIn names are included for when Apollo switches.
-  - name: non-software industry
-    when:
-      industry_not_in:
-        - computer software
-        - information technology & services
-        - internet
-        - software development
-        - it services and it consulting
-        - technology, information and internet
+  # Roboflow's buyers are mid-size to very large companies.
+  - name: company under 50 people
+    when: { employees_below: 50 }
     max_path: okay
 
   # Small local businesses have no data team to sell to.
@@ -110,10 +89,11 @@ scoring:
     weight: 30
     unknown: 10
     bands: # first matching band wins; max: null means "and up"
-      - { min: 50, max: 1000, points: 30 }
-      - { min: 1001, max: 5000, points: 20 }
-      - { min: 11, max: 49, points: 15 }
-      - { min: 5001, max: null, points: 8 }
+      - { min: 5001, max: null, points: 30 }
+      - { min: 1001, max: 5000, points: 28 }
+      - { min: 201, max: 1000, points: 20 }
+      - { min: 50, max: 200, points: 15 }
+      - { min: 11, max: 49, points: 8 }
       - { min: 0, max: 10, points: 3 }
 
   industry: # matched against Apollo's industry, industries, and keywords
@@ -121,52 +101,105 @@ scoring:
     unknown: 9
     other: 4
     target:
-      - computer software
-      - information technology & services
-      - internet
-      - financial services
-      - marketing & advertising
-      - saas
-      - fintech
-      - analytics
-      - e-commerce
+      - manufacturing
+      - industrial manufacturing
+      - automotive
+      - logistics
+      - transportation
+      - rail
+      - warehousing
+      - consumer goods
+      - cpg
+      - food & beverage
+      - food processing
+      - energy
+      - utilities
+      - oil & gas
+      - robotics
+      - building materials
+      - construction
+      - healthcare products
+      - medical devices
+      - agriculture
+      - retail
+      # Matching is exact, so these are the same industries as Apollo labels
+      # them (LinkedIn's taxonomy, older and newer names).
+      - logistics & supply chain
+      - transportation/trucking/railroad
+      - truck transportation
+      - rail transportation
+      - warehousing and storage
+      - food & beverages
+      - food production
+      - food and beverage manufacturing
+      - oil & energy
+      - oil and gas
+      - mechanical or industrial engineering
+      - industrial automation
+      - industrial machinery manufacturing
+      - machinery
+      - electrical/electronic manufacturing
+      - motor vehicle manufacturing
+      - farming
+      - medical equipment manufacturing
+      - packaging & containers
+      - chemicals
+      - mining & metals
 
   seniority: # Apollo's seniority, or guessed from the job title
     weight: 25
     unknown: 10
     levels:
-      c_suite: 25
-      founder: 25
       vp: 25
+      director: 25
+      head: 25
+      c_suite: 22
+      founder: 22
       owner: 22
-      head: 22
+      manager: 22
       partner: 20
-      director: 20
-      manager: 12
-      senior: 8
-      entry: 3
+      senior: 20 # senior individual contributors, e.g. "Senior CV Engineer"
+      entry: 15 # individual contributors: engineers at big companies are real buyers
       intern: 0
 
   role: # does the job title sound like a buyer for this product?
     weight: 10
     unknown: 5
     other: 2
-    keywords: [data, analytics, bi, business intelligence, engineering, revops, revenue operations, growth, product]
+    keywords:
+      - computer vision
+      - machine learning
+      - ml
+      - ai
+      - data science
+      - automation
+      - quality
+      - qa
+      - inspection
+      - operations
+      - manufacturing engineering
+      - robotics
+      - innovation
+      - digital transformation
+      - plant
+      - supply chain
 
-  funding: # Apollo's latest funding stage
+  funding: # Apollo's latest funding stage. Most buyers are public or late-stage.
     weight: 15
     unknown: 6
     other: 5
     stages:
-      seed: 8
+      ipo: 15
+      post_ipo_equity: 15
+      post_ipo_debt: 15
+      series_d: 15
+      series_e: 15
+      series_f: 15
+      series_b: 10
+      series_c: 10
+      seed: 5
       angel: 5
-      series_a: 15
-      series_b: 15
-      series_c: 12
-      venture_round_not_specified: 10
-      series_d: 8
-      series_e: 6
-      ipo: 5
+      series_a: 5
 
 # ---------------------------------------------------------------------------
 # WHAT HAPPENS NEXT: the action each path triggers in place of the form.
@@ -185,16 +218,19 @@ actions:
     message: "Pick a slot below and we'll tailor the demo to what you told us."
     # Cal.com "username/event". Leave out to use NEXT_PUBLIC_CAL_LINK from the environment.
     # cal_link: your-name/30min
-  okay: # also: 3 follow-up email drafts saved to the database (never sent automatically)
+  okay: # also: 3 follow-up email drafts saved to the database (never sent automatically).
+    # In production this hands off to Roboflow's existing email follow-up instead.
     type: message
-    headline: "Thanks, we've got it."
-    message: "Someone from our team will email you within one business day."
+    headline: "Thanks!"
+    message: "Our team will follow up by email shortly."
   bad:
     type: reject
     headline: "Thanks for your interest!"
-    message: "The fastest way to see Tallyline in action is our free trial and docs."
-    button_label: "Start a free trial"
-    button_url: "/docs" # relative URLs resolve against this Doorman deployment
+    message: "The fastest way to start is Roboflow's free tier."
+    button_label: "Start for free"
+    button_url: "https://app.roboflow.com"
+    link_label: "Read the docs"
+    link_url: "https://docs.roboflow.com"
     # Shown under the button when the visitor used a personal email, so a real
     # buyer who typed their gmail by habit can try again with a work email.
     personal_email_retry: "Try again with your work email if you used a personal one"
@@ -204,28 +240,28 @@ actions:
 followups:
   writer: template # "template" (free) or "ai" (Claude personalizes each draft, ~$0.0005/lead)
   sender_name: Akshay
-  product_name: Tallyline
+  product_name: Roboflow
   # Fills {{need}} when the visitor left "what do you need" blank.
-  need_fallback: getting your metrics into one place
+  need_fallback: getting a computer vision model into production
   emails:
     - send_after_days: 1
       subject: "{{product_name}} for {{company}}"
       body: |
         Hi {{first_name}},
 
-        Thanks for asking about {{product_name}}. You mentioned {{need}}. {{product_name}} defines
-        revenue, pipeline, and product metrics once, so every dashboard shows the same number.
+        Thanks for asking about {{product_name}}. You mentioned {{need}}. {{product_name}} takes
+        a team from labeled images to a deployed vision model, in the cloud or on your own hardware.
 
         Could you do a 20-minute call this week?
 
         {{sender_name}}
     - send_after_days: 4
-      subject: "Getting {{company}}'s dashboards to agree"
+      subject: "A first vision model at {{company}}"
       body: |
         Hi {{first_name}},
 
-        Most teams start by connecting their warehouse and defining two or three core metrics.
-        From then on, every dashboard reports the same numbers.
+        Most teams start with one use case, like a visual inspection step on a line,
+        and a few hundred labeled images. That's enough to see whether a model can do the job.
 
         Want me to send a short walkthrough for {{company}}?
 

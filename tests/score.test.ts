@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseConfig } from "@/lib/config";
+import { parseConfig, type IcpConfig } from "@/lib/config";
 import type { Enrichment } from "@/lib/enrich/types";
 import { decidePath, guessSeniority, pathForScore, scoreLead, teamSizeFromForm } from "@/lib/score";
 
@@ -25,8 +25,8 @@ const score = (lead: { role?: string; team_size?: string }, data: Enrichment) =>
 describe("scoreLead with the shipped icp.yaml", () => {
   it("gives an ideal lead 100 and routes it great", () => {
     const r = score({}, enrichment({
-      person: { title: "VP Data", seniority: "vp" },
-      company: { employees: 120, industry: "computer software", fundingStage: "Series A" },
+      person: { title: "VP of Computer Vision", seniority: "vp" },
+      company: { employees: 12000, industry: "automotive", fundingStage: "IPO" },
     }));
     expect(r.score).toBe(100);
     expect(pathForScore(r.score, config.thresholds)).toBe("great");
@@ -37,8 +37,8 @@ describe("scoreLead with the shipped icp.yaml", () => {
       person: { title: "Engineering Manager", seniority: "manager" },
       company: { employees: 3000, industry: "information technology & services" },
     }));
-    // size 20 + industry 20 + seniority 12 + role 10 + funding unknown 6
-    expect(r.score).toBe(68);
+    // size 28 + industry other 4 + seniority 22 + role other 2 + funding unknown 6
+    expect(r.score).toBe(62);
     expect(pathForScore(r.score, config.thresholds)).toBe("okay");
   });
 
@@ -59,16 +59,16 @@ describe("scoreLead with the shipped icp.yaml", () => {
   });
 
   it("falls back to the form's team size and role when Apollo lacks them", () => {
-    const r = score({ role: "Head of Analytics", team_size: "51-200" }, enrichment({ company: null }));
+    const r = score({ role: "Head of Quality", team_size: "51-200" }, enrichment({ company: null }));
     const bySignal = Object.fromEntries(r.breakdown.map((s) => [s.signal, s]));
-    expect(bySignal.company_size).toMatchObject({ value: 126, points: 30, source: "form" });
-    expect(bySignal.seniority).toMatchObject({ value: "head", points: 22, source: "form" });
+    expect(bySignal.company_size).toMatchObject({ value: 126, points: 15, source: "form" });
+    expect(bySignal.seniority).toMatchObject({ value: "head", points: 25, source: "form" });
     expect(bySignal.role).toMatchObject({ points: 10, source: "form" });
   });
 
   it("matches industry on Apollo keywords too, not just the industry label", () => {
-    const r = score({}, enrichment({ company: { industry: "consulting", keywords: ["saas", "b2b"] } }));
-    expect(r.breakdown.find((s) => s.signal === "industry")).toMatchObject({ points: 20, value: "saas" });
+    const r = score({}, enrichment({ company: { industry: "consulting", keywords: ["robotics", "b2b"] } }));
+    expect(r.breakdown.find((s) => s.signal === "industry")).toMatchObject({ points: 20, value: "robotics" });
   });
 
   it("matches role keywords as whole words only", () => {
@@ -78,7 +78,7 @@ describe("scoreLead with the shipped icp.yaml", () => {
 
   it("reads funding stages regardless of capitalisation", () => {
     const r = score({}, enrichment({ company: { fundingStage: "Series B" } }));
-    expect(r.breakdown.find((s) => s.signal === "funding")?.points).toBe(15);
+    expect(r.breakdown.find((s) => s.signal === "funding")?.points).toBe(10);
   });
 
   it("never leaves 0-100, and every signal stays within its weight", () => {
@@ -92,30 +92,18 @@ describe("scoreLead with the shipped icp.yaml", () => {
 // Scores the lead and applies the path caps, like the pipeline does.
 const decide = (lead: { role?: string; team_size?: string }, data: Enrichment) => decidePath(score(lead, data), data, config);
 
-describe("path caps: individual contributors are never a great fit", () => {
-  // A dream company: 120 employees, software, Series A.
-  const dreamCompany = { employees: 120, industry: "computer software", fundingStage: "Series A" };
+// A dream company: 12,000 employees, automotive, public.
+const dreamCompany = { employees: 12000, industry: "automotive", fundingStage: "IPO" };
 
-  it("caps an entry-level Data Analyst at a dream company to okay", () => {
-    const data = enrichment({ person: { title: "Data Analyst", seniority: "entry" }, company: dreamCompany });
-    expect(score({}, data).score).toBe(78); // would be "great" on score alone
-    expect(decide({}, data)).toEqual({ path: "okay", cappedBy: "individual contributor (entry)" });
+describe("shipped rules: individual contributors can be great", () => {
+  it("routes an engineer at a dream company to great, uncapped", () => {
+    const data = enrichment({ person: { title: "Computer Vision Engineer", seniority: "entry" }, company: dreamCompany });
+    expect(score({}, data).score).toBe(90);
+    expect(decide({}, data)).toEqual({ path: "great", cappedBy: null });
   });
 
-  it.each([
-    ["senior IC", { title: "Senior Data Engineer", seniority: "senior" }],
-    ["intern", { title: "Data Intern", seniority: "intern" }],
-  ])("caps a %s", (_, person) => {
-    expect(decide({}, enrichment({ person, company: dreamCompany })).path).toBe("okay");
-  });
-
-  it("caps an IC guessed from the form's job title when Apollo has no person match", () => {
-    expect(decide({ role: "Analytics Engineer" }, enrichment({ company: dreamCompany })).path).toBe("okay");
-  });
-
-  it("leaves managers and above alone, and doesn't cap unknown seniority", () => {
-    expect(decide({}, enrichment({ person: { title: "Analytics Manager", seniority: "manager" }, company: dreamCompany }))).toEqual({ path: "great", cappedBy: null });
-    expect(decide({}, enrichment({ company: dreamCompany })).cappedBy).toBeNull();
+  it("routes a senior IC to great too", () => {
+    expect(decide({}, enrichment({ person: { title: "Senior Quality Engineer", seniority: "senior" }, company: dreamCompany })).path).toBe("great");
   });
 
   it("didn't change any weights", () => {
@@ -124,17 +112,16 @@ describe("path caps: individual contributors are never a great fit", () => {
   });
 });
 
-describe("path caps: company size 20-1,000", () => {
-  const vp = { title: "VP of Data", seniority: "vp" };
-  const at = (employees: number | null) => decide({}, enrichment({ person: vp, company: { employees, industry: "computer software", fundingStage: "Series A" } }));
+describe("shipped rules: companies under 50 people", () => {
+  const vp = { title: "VP of Computer Vision", seniority: "vp" };
+  const at = (employees: number | null) => decide({}, enrichment({ person: vp, company: { employees, industry: "automotive", fundingStage: "IPO" } }));
 
-  it.each([[19, "okay"], [20, "great"], [1000, "great"], [1001, "okay"]])("%s employees -> %s", (n, path) => {
+  it.each([[49, "okay"], [50, "great"], [50_000, "great"]])("%s employees -> %s", (n, path) => {
     expect(at(n as number).path).toBe(path);
   });
 
   it("explains which rule fired, with the evidence", () => {
-    expect(at(9).cappedBy).toBe("company under 20 people (9 employees)");
-    expect(at(2100).cappedBy).toBe("company over 1,000 people (2100 employees)");
+    expect(at(30).cappedBy).toBe("company under 50 people (30 employees)");
   });
 
   it("needs evidence: unknown size is not capped", () => {
@@ -142,30 +129,79 @@ describe("path caps: company size 20-1,000", () => {
   });
 });
 
-describe("path caps: only software industries can be great", () => {
-  const vp = { title: "VP of Growth", seniority: "vp" };
-  const company = (industry: string | null, industries: string[] = []) =>
-    enrichment({ person: vp, company: { employees: 150, industry, industries, keywords: ["saas"], fundingStage: "Series A" } });
+describe("shipped rules: industry only affects the score", () => {
+  const vp = { title: "VP of Computer Vision", seniority: "vp" };
+  const at = (industry: string | null) => enrichment({ person: vp, company: { employees: 12000, industry, fundingStage: "IPO" } });
 
-  it.each([
-    "computer software", "information technology & services", "internet", "Information Technology & Services",
-  ])("lets %s through", (industry) => {
-    expect(decide({}, company(industry)).path).toBe("great");
+  it.each(["computer software", null])("an off-list or unknown industry (%s) can still be great", (industry) => {
+    expect(decide({}, at(industry))).toEqual({ path: "great", cappedBy: null });
   });
 
-  it("uses the PRIMARY industry, not secondary tags", () => {
-    // Medical devices with a "computer software" secondary tag and a "saas" keyword is still medical devices.
-    const d = company("medical devices", ["medical devices", "computer software"]);
-    expect(score({}, d).breakdown.find((s) => s.signal === "industry")?.points).toBe(20); // scoring still sees the tag
-    expect(decide({}, d)).toEqual({ path: "okay", cappedBy: "non-software industry (medical devices)" });
+  it("an off-list industry scores lower", () => {
+    const points = (industry: string) => score({}, at(industry)).breakdown.find((s) => s.signal === "industry")?.points;
+    expect(points("computer software")).toBe(config.scoring.industry.other);
+    expect(points("automotive")).toBe(20);
+  });
+});
+
+// Cap conditions the shipped icp.yaml no longer uses, tested against rules
+// written here so they keep working for other ICPs.
+describe("path cap conditions", () => {
+  const only = (cap: IcpConfig["path_caps"][number]) => ({ thresholds: config.thresholds, path_caps: [cap] });
+  const decideWith = (cap: IcpConfig["path_caps"][number], lead: { role?: string }, data: Enrichment) => decidePath(score(lead, data), data, only(cap));
+
+  describe("seniority", () => {
+    const ic = { name: "individual contributor", when: { seniority: ["senior", "entry", "intern"] }, max_path: "okay" as const };
+
+    it("caps an entry-level engineer at a dream company to okay", () => {
+      const data = enrichment({ person: { title: "Computer Vision Engineer", seniority: "entry" }, company: dreamCompany });
+      expect(decideWith(ic, {}, data)).toEqual({ path: "okay", cappedBy: "individual contributor (entry)" });
+    });
+
+    it("caps an IC guessed from the form's job title when Apollo has no person match", () => {
+      expect(decideWith(ic, { role: "Analytics Engineer" }, enrichment({ company: dreamCompany })).path).toBe("okay");
+    });
+
+    it("leaves managers and above alone, and doesn't cap unknown seniority", () => {
+      const manager = enrichment({ person: { title: "Quality Manager", seniority: "manager" }, company: dreamCompany });
+      expect(decideWith(ic, {}, manager)).toEqual({ path: "great", cappedBy: null });
+      expect(decideWith(ic, {}, enrichment({ company: dreamCompany })).cappedBy).toBeNull();
+    });
   });
 
-  it("caps agencies and other non-software industries", () => {
-    expect(decide({}, company("marketing & advertising")).path).toBe("okay");
+  describe("employees_above", () => {
+    const big = { name: "company over 1,000 people", when: { employees_above: 1000 }, max_path: "okay" as const };
+    const vp = { title: "VP of Computer Vision", seniority: "vp" };
+    const at = (employees: number) => decideWith(big, {}, enrichment({ person: vp, company: { ...dreamCompany, employees } }));
+
+    it("caps above the limit, with the evidence, and not at it", () => {
+      expect(at(12000)).toEqual({ path: "okay", cappedBy: "company over 1,000 people (12000 employees)" });
+      expect(at(1000).path).toBe("great");
+    });
   });
 
-  it("caps a company with no known industry (it can't show it's software)", () => {
-    expect(decide({}, company(null)).cappedBy).toBe("non-software industry (industry unknown)");
+  describe("industry_not_in", () => {
+    const software = {
+      name: "non-software industry",
+      when: { industry_not_in: ["computer software", "information technology & services"] },
+      max_path: "okay" as const,
+    };
+    const vp = { title: "VP of Computer Vision", seniority: "vp" };
+    const company = (industry: string | null, industries: string[] = []) =>
+      enrichment({ person: vp, company: { ...dreamCompany, industry, industries } });
+
+    it.each(["computer software", "Information Technology & Services"])("lets %s through", (industry) => {
+      expect(decideWith(software, {}, company(industry)).path).toBe("great");
+    });
+
+    it("uses the PRIMARY industry, not secondary tags", () => {
+      const d = company("medical devices", ["medical devices", "computer software"]);
+      expect(decideWith(software, {}, d)).toEqual({ path: "okay", cappedBy: "non-software industry (medical devices)" });
+    });
+
+    it("caps a company with no known industry (it can't show it belongs)", () => {
+      expect(decideWith(software, {}, company(null)).cappedBy).toBe("non-software industry (industry unknown)");
+    });
   });
 });
 
@@ -183,7 +219,7 @@ describe("path caps: small local businesses are bad", () => {
   });
 
   it("the lowest cap wins when several match", () => {
-    // Under 20 (okay) and local business (bad) both match: bad wins.
+    // Under 50 (okay) and local business (bad) both match: bad wins.
     expect(biz("restaurants", 18).cappedBy).toMatch(/^local business/);
   });
 });
@@ -197,7 +233,7 @@ describe("path caps: general rules", () => {
 
 describe("pathForScore", () => {
   it("uses inclusive lower bounds", () => {
-    expect([70, 69, 40, 39].map((s) => pathForScore(s, config.thresholds))).toEqual(["great", "okay", "okay", "bad"]);
+    expect([75, 74, 40, 39].map((s) => pathForScore(s, config.thresholds))).toEqual(["great", "okay", "okay", "bad"]);
   });
 });
 
@@ -227,7 +263,7 @@ describe("icp.yaml validation", () => {
   });
 
   it("rejects a signal that awards more than its weight", () => {
-    expect(() => parseConfig(shipped.replace("series_a: 15", "series_a: 18"))).toThrow(/awards 18 points but its weight is only 15\s+→ at scoring\.funding$/m);
+    expect(() => parseConfig(shipped.replace("series_d: 15", "series_d: 18"))).toThrow(/awards 18 points but its weight is only 15\s+→ at scoring\.funding$/m);
   });
 
   it("rejects a path cap that would raise a path", () => {
@@ -235,7 +271,7 @@ describe("icp.yaml validation", () => {
   });
 
   it("rejects a misspelled path cap condition instead of silently ignoring it", () => {
-    expect(() => parseConfig(shipped.replace("employees_below: 20", "employes_below: 20"))).toThrow(/employes_below/);
+    expect(() => parseConfig(shipped.replace("employees_below: 50", "employes_below: 50"))).toThrow(/employes_below/);
   });
 
   it("rejects thresholds in the wrong order", () => {
