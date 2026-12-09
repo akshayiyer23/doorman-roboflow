@@ -11,7 +11,7 @@ const config = parseConfig(readFileSync("icp.yaml", "utf8"));
 describe("demo-page sample leads", () => {
   const enriched = SAMPLE_LEADS.flatMap((s) => (s.enrichment ? [[s.expect, s.form, s.enrichment] as const] : []));
   it.each(enriched)("the %s sample lands on its path through the real rules", (expected, form, enrichment) => {
-    const scored = scoreLead(form, enrichment, config.scoring);
+    const scored = scoreLead(form, enrichment, config.scoring, config.message);
     expect(decidePath(scored, enrichment, config).path).toBe(expected);
   });
 
@@ -30,6 +30,12 @@ describe("demo-page sample leads", () => {
       expect(s.form.email.endsWith(`@${SAMPLE_DOMAIN}`)).toBe(true);
     }
     expect(SAMPLE_DOMAIN.endsWith(".example")).toBe(true);
+  });
+
+  it("Dana's message earns the keyword bonus, and so does Sam's without reaching great", () => {
+    const [dana, sam] = SAMPLE_LEADS;
+    expect(scoreLead(dana.form, dana.enrichment!, config.scoring, config.message)).toMatchObject({ score: 100, bonus: { keyword: "defect" } });
+    expect(scoreLead(sam.form, sam.enrichment!, config.scoring, config.message)).toMatchObject({ score: 75, bonus: { points: 5, keyword: "robot" } });
   });
 
   it("are recognized case-insensitively, and nothing else is", () => {

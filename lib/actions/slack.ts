@@ -1,5 +1,6 @@
 import type { Enrichment } from "../enrich/types";
 import type { Lead } from "../lead";
+import type { MessageReading } from "../message";
 
 export type SlackOutcome = "sent" | "failed" | "skipped_no_webhook" | "skipped_muted";
 
@@ -9,7 +10,13 @@ export function slackEscape(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function buildSlackMessage(lead: Lead, data: Enrichment, score: number, reason: string) {
+export function buildSlackMessage(
+  lead: Lead,
+  data: Enrichment,
+  score: number,
+  reason: string,
+  reading?: Pick<MessageReading, "useCase" | "buyingSignal"> | null,
+) {
   const title = data.person.title ?? lead.role;
   const company = data.company?.name ?? lead.company;
   const facts = [
@@ -33,6 +40,8 @@ export function buildSlackMessage(lead: Lead, data: Enrichment, score: number, r
           { type: "mrkdwn", text: `*Email*\n${e(lead.email)}` },
           ...(facts.length ? [{ type: "mrkdwn", text: `*Company*\n${e(facts.join(" · "))}` }] : []),
           ...(lead.team_size ? [{ type: "mrkdwn", text: `*Team size (form)*\n${e(lead.team_size)}` }] : []),
+          ...(reading?.useCase ? [{ type: "mrkdwn", text: `*Use case*\n${e(reading.useCase)}` }] : []),
+          ...(reading?.buyingSignal ? [{ type: "mrkdwn", text: `*Buying signal*\n${reading.buyingSignal}` }] : []),
         ],
       },
       ...(lead.need

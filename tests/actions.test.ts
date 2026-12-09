@@ -93,6 +93,13 @@ describe("Slack alert", () => {
     expect(slackEscape("a & <b>")).toBe("a &amp; &lt;b&gt;");
   });
 
+  it("shows the use case and buying signal from the message, escaped", () => {
+    const blocks = JSON.stringify(buildSlackMessage(lead, data, 92, "Textbook buyer.", { useCase: "defect <!here> detection", buyingSignal: "high" }).blocks);
+    expect(blocks).toContain("*Use case*\\ndefect &lt;!here&gt; detection");
+    expect(blocks).toContain("*Buying signal*\\nhigh");
+    expect(JSON.stringify(buildSlackMessage(lead, data, 92, "Textbook buyer.").blocks)).not.toContain("Use case");
+  });
+
   it("includes who, score, reason, and company facts", () => {
     const msg = buildSlackMessage(lead, data, 92, "Textbook buyer.");
     expect(msg.text).toBe("Great-fit demo request: Ada Example, VP Data at Acme Inc (92/100)");

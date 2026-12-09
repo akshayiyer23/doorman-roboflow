@@ -9,7 +9,8 @@ import { claimEnrichmentCredit, readCache } from "./enrich/cache";
 import { sendToClay } from "./enrich/clay";
 import type { EnrichOutcome } from "./enrich/types";
 import type { Lead } from "./lead";
-import { aiCostUsd, aiReason, fallbackReason, personalEmailReason, templateReason, type Reason } from "./reason";
+import { readMessage, type MessageReading } from "./message";
+import { aiCostUsd, aiReason, fallbackReason, personalEmailReason, templateReason, withUseCase, type Reason } from "./reason";
 import { isPersonalSample, sampleEnrichment } from "./samples";
 import { decidePath, scoreLead, type Path, type ScoreResult } from "./score";
 import { buildAction, type ResultAction } from "./result";
@@ -47,6 +48,10 @@ export async function processLead(lead: Lead, ctx: LeadContext): Promise<Decided
 
   if (mode === "clay" && !personal && !sample) return startClay(base);
 
+  // Haiku reads the message while Apollo looks the lead up, so it adds no wait.
+  // Personal emails go straight to bad and skip it.
+  const message = personal ? undefined : readMessage(lead.need, config.message);
+
   // Save the lead and enrich it at the same time; neither needs the other.
   const [saved, enrichment] = await Promise.all([
     db().from("leads").insert({ ...lead, mode, is_eval: base.isEval }).select("id").single(),
@@ -65,6 +70,7 @@ export async function processLead(lead: Lead, ctx: LeadContext): Promise<Decided
     enrichment,
     enrichCostUsd: credits * config.pricing.apollo_credit_usd,
     onlyIfPending: false,
+    message,
   });
   return { leadId: saved.data.id, status: "decided", ...finished! };
 }
@@ -143,6 +149,8 @@ export type FinishInput = Base & {
   enrichCostUsd: number;
   // Clay mode: only finish if nobody else (callback vs. timeout) finished first.
   onlyIfPending: boolean;
+  // A message reading already under way; read here if not (Clay callbacks).
+  message?: Promise<MessageReading>;
 };
 
 // Score, explain, route, record. Shared by Apollo mode, Clay's callback, and
@@ -155,6 +163,9 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
   let scored: ScoreResult | null = null;
   let cappedBy: string | null = null;
   let reason: Reason;
+
+  // Adds information only: the use case and buying signal never change the path.
+  const reading = enrichment === null ? null : await (input.message ?? readMessage(lead.need, config.message));
   const scoreStarted = Date.now();
 
   if (enrichment === null) {
@@ -164,7 +175,7 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
     path = "okay"; // enrichment failed: never lose the lead
     reason = freeReason(fallbackReason(enrichment.fallbackReason));
   } else {
-    scored = scoreLead(lead, enrichment.data, config.scoring);
+    scored = scoreLead(lead, enrichment.data, config.scoring, config.message);
     ({ path, cappedBy } = decidePath(scored, enrichment.data, config));
     // Claude only for leads worth a sales rep's attention; bad fits get the free template.
     reason =
@@ -173,7 +184,9 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
         : await aiReason(lead, enrichment.data, scored, path, config.reason);
   }
   const scoreMs = Date.now() - scoreStarted - reason.ms;
-  const costUsd = input.enrichCostUsd + aiCostUsd(reason, config.pricing);
+  if (reading?.useCase) reason = { ...reason, text: withUseCase(reason.text, reading.useCase) };
+  const costUsd =
+    input.enrichCostUsd + aiCostUsd(reason, config.pricing) + (reading ? aiCostUsd({ ...reading, text: "", source: "ai" }, config.pricing) : 0);
 
   let update = db()
     .from("leads")
@@ -184,6 +197,9 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
       score: scored?.score ?? null,
       score_breakdown: scored?.breakdown ?? null,
       path_capped_by: cappedBy,
+      message_bonus: scored?.bonus.points ?? 0,
+      use_case: reading?.useCase ?? null,
+      buying_signal: reading?.buyingSignal ?? null,
       reason: reason.text,
       reason_source: reason.source,
       ai_input_tokens: reason.inputTokens,
@@ -196,6 +212,7 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
         enrich_ms: enrichment?.ms ?? 0,
         score_ms: scoreMs,
         reason_ms: reason.ms,
+        message_ms: reading?.ms ?? 0,
         total_ms: Date.now() - input.createdAtMs,
       },
     })
@@ -225,7 +242,7 @@ export async function finishLead(input: FinishInput): Promise<Omit<Decided, "lea
     } else if (input.isSample) {
       actions = { skipped: "sample" }; // demo-page sample leads: anyone can click them, so they can't ping sales
     } else if (path === "great" && enriched && scored) {
-      actions = { slack: await sendSlackAlert(buildSlackMessage(lead, enriched, scored.score, reason.text)) };
+      actions = { slack: await sendSlackAlert(buildSlackMessage(lead, enriched, scored.score, reason.text, reading)) };
     } else if (path === "okay") {
       // Demo only: in production, okay leads hand off to Roboflow's existing email follow-up instead of these drafts.
       const followups = await createFollowupDrafts(leadId, lead, enriched, config);

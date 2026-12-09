@@ -58,8 +58,8 @@ personal_email_domains:
 # large industrial companies.
 # ---------------------------------------------------------------------------
 thresholds:
-  great: 75 # score >= 75: book a call right away
-  okay: 40  # 40-74: thanks page + follow-up drafts. Below 40: polite redirect.
+  great: 80 # score >= 80: book a call right away
+  okay: 40  # 40-79: thanks page + follow-up drafts. Below 40: polite redirect.
 
 # Hard rules applied after scoring. A cap can only lower a lead's path, never
 # raise it, and the weights below are untouched. Every condition in `when` must
@@ -205,6 +205,35 @@ scoring:
       seed: 5
       angel: 5
       series_a: 5
+
+# What the visitor typed in the form's message field.
+message:
+  # Rule-based bonus: +bonus_points when the message mentions any keyword
+  # (whole words, plurals too). It never pushes a score past 100.
+  bonus_points: 5
+  bonus_keywords:
+    - defect
+    - inspection
+    - quality
+    - production line
+    - plant
+    - camera
+    - safety
+    - inventory
+    - yard
+    - counting
+    - ppe
+    - robot
+    - conveyor
+    - warehouse
+  # Claude Haiku pulls out the use case and a buying signal (high/medium/low)
+  # for the reason line and the Slack alert. It only adds information: the
+  # rules above make every routing decision.
+  reader:
+    use_ai: true
+    model: claude-haiku-5-5
+    max_tokens: 80
+    timeout_ms: 2000
 
 # ---------------------------------------------------------------------------
 # WHAT HAPPENS NEXT: the action each path triggers in place of the form.

@@ -13,7 +13,11 @@ export type SignalResult = {
   source: "apollo" | "form" | "none";
 };
 
-export type ScoreResult = { score: number; breakdown: SignalResult[] };
+// The message bonus: which keyword earned it, and the points actually added
+// (less than the configured bonus when the score was already near 100).
+export type MessageBonus = { points: number; keyword: string | null };
+
+export type ScoreResult = { score: number; breakdown: SignalResult[]; bonus: MessageBonus };
 
 // Form answers like "51-200" or "1000+" -> a single number (midpoint).
 export function teamSizeFromForm(answer: string | undefined): number | null {
@@ -42,9 +46,14 @@ export function guessSeniority(title: string): string {
   return SENIORITY_PATTERNS.find(([pattern]) => pattern.test(t))?.[1] ?? "entry";
 }
 
-function hasWord(text: string, word: string): boolean {
+function hasWord(text: string, word: string, plurals = false): boolean {
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`\\b${escaped}\\b`, "i").test(text);
+  return new RegExp(`\\b${escaped}${plurals ? "(?:s|es)?" : ""}\\b`, "i").test(text);
+}
+
+// The first bonus keyword the visitor's message mentions ("cameras" counts as "camera").
+export function messageKeyword(message: string | undefined, keywords: string[]): string | null {
+  return (message && keywords.find((k) => hasWord(message, k, true))) || null;
 }
 
 function companySize(s: Scoring["company_size"], lead: Pick<Lead, "team_size">, data: Enrichment): SignalResult {
@@ -87,7 +96,12 @@ function funding(s: Scoring["funding"], data: Enrichment): SignalResult {
 }
 
 // Deterministic: the same lead + icp.yaml always gets the same score.
-export function scoreLead(lead: Pick<Lead, "role" | "team_size">, data: Enrichment, scoring: Scoring): ScoreResult {
+export function scoreLead(
+  lead: Pick<Lead, "role" | "team_size" | "need">,
+  data: Enrichment,
+  scoring: Scoring,
+  message?: IcpConfig["message"],
+): ScoreResult {
   const breakdown = [
     companySize(scoring.company_size, lead, data),
     industry(scoring.industry, data),
@@ -96,7 +110,10 @@ export function scoreLead(lead: Pick<Lead, "role" | "team_size">, data: Enrichme
     funding(scoring.funding, data),
   ];
   const total = breakdown.reduce((sum, r) => sum + r.points, 0);
-  return { score: Math.max(0, Math.min(100, total)), breakdown };
+  const keyword = message ? messageKeyword(lead.need, message.bonus_keywords) : null;
+  // The bonus can't push a score past 100.
+  const bonus = { points: keyword && message ? Math.max(0, Math.min(message.bonus_points, 100 - total)) : 0, keyword };
+  return { score: Math.max(0, Math.min(100, total + bonus.points)), breakdown, bonus };
 }
 
 export function pathForScore(score: number, thresholds: IcpConfig["thresholds"]): Path {

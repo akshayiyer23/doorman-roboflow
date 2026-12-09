@@ -93,7 +93,7 @@ describe("decisionRulesSha", async () => {
   });
 
   it("changes when a decision rule changes (tuning)", () => {
-    expect(decisionRulesSha(shipped.replace("great: 75", "great: 80"))).not.toBe(decisionRulesSha(shipped));
+    expect(decisionRulesSha(shipped.replace("great: 80", "great: 85"))).not.toBe(decisionRulesSha(shipped));
   });
 });
 

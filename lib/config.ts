@@ -58,6 +58,22 @@ export const ResultActionConfig = z.discriminatedUnion("type", [
 ]);
 export type ResultActionConfig = z.infer<typeof ResultActionConfig>;
 
+// One small Claude call: which model, how big, and how long to wait.
+const AiCall = z.object({
+  use_ai: z.boolean(),
+  model: z.string().min(1),
+  max_tokens: z.number().int().min(16).max(400),
+  timeout_ms: z.number().int().positive(),
+});
+
+// The form's message field: a rule-based keyword bonus, and a Claude reader
+// that only adds information (use case, buying signal) and never routes.
+const MessageConfig = z.object({
+  bonus_points: points.max(20),
+  bonus_keywords: z.array(z.string().trim().toLowerCase().min(1)).min(1),
+  reader: AiCall,
+});
+
 // No signal may award more than its weight, and the weights must total 100,
 // so a score always lands in 0-100 and means the same thing after edits.
 function checkScoring(scoring: Scoring, ctx: z.RefinementCtx) {
@@ -109,6 +125,7 @@ export const IcpConfig = z
       )
       .default([]),
     scoring: Scoring.superRefine(checkScoring),
+    message: MessageConfig.optional(),
     actions: z.object({ great: ResultActionConfig, okay: ResultActionConfig, bad: ResultActionConfig }),
     followups: z.object({
       writer: z.enum(["template", "ai"]),
@@ -119,12 +136,7 @@ export const IcpConfig = z
         .array(z.object({ send_after_days: z.number().int().min(0), subject: templateText, body: templateText }))
         .length(3, "exactly 3 follow-up emails"),
     }),
-    reason: z.object({
-      use_ai: z.boolean(),
-      model: z.string().min(1),
-      max_tokens: z.number().int().min(16).max(400),
-      timeout_ms: z.number().int().positive(),
-    }),
+    reason: AiCall,
     pricing: z.object({
       apollo_credit_usd: z.number().min(0),
       ai_input_per_mtok: z.number().min(0),

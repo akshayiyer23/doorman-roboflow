@@ -109,7 +109,14 @@ export function percentile(values: number[], p: number): number {
 // limits, pricing, copy, or follow-up templates is not "tuning".
 export function decisionRulesSha(icpYaml: string): string {
   const c = parseConfig(icpYaml);
-  const rules = { thresholds: c.thresholds, scoring: c.scoring, path_caps: c.path_caps, personal_email_domains: c.personal_email_domains };
+  const rules = {
+    thresholds: c.thresholds,
+    scoring: c.scoring,
+    path_caps: c.path_caps,
+    personal_email_domains: c.personal_email_domains,
+    // The keyword bonus can move a lead's path; the Haiku reader can't.
+    message_bonus: c.message && { points: c.message.bonus_points, keywords: c.message.bonus_keywords },
+  };
   return createHash("sha256").update(JSON.stringify(rules)).digest("hex").slice(0, 12);
 }
 

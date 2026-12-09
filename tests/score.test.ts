@@ -20,7 +20,8 @@ function enrichment(overrides: { person?: Partial<Enrichment["person"]>; company
   };
 }
 
-const score = (lead: { role?: string; team_size?: string }, data: Enrichment) => scoreLead(lead, data, config.scoring);
+type TestLead = { role?: string; team_size?: string; need?: string };
+const score = (lead: TestLead, data: Enrichment) => scoreLead(lead, data, config.scoring, config.message);
 
 describe("scoreLead with the shipped icp.yaml", () => {
   it("gives an ideal lead 100 and routes it great", () => {
@@ -90,7 +91,7 @@ describe("scoreLead with the shipped icp.yaml", () => {
 });
 
 // Scores the lead and applies the path caps, like the pipeline does.
-const decide = (lead: { role?: string; team_size?: string }, data: Enrichment) => decidePath(score(lead, data), data, config);
+const decide = (lead: TestLead, data: Enrichment) => decidePath(score(lead, data), data, config);
 
 // A dream company: 12,000 employees, automotive, public.
 const dreamCompany = { employees: 12000, industry: "automotive", fundingStage: "IPO" };
@@ -108,8 +109,9 @@ describe("shipped rules: individual contributors can be great", () => {
 
   it("caps an intern at a dream company to okay, even when the score says great", () => {
     const data = enrichment({ person: { title: "Quality Intern", seniority: "intern" }, company: dreamCompany });
-    expect(score({}, data).score).toBe(75);
-    expect(decide({}, data)).toEqual({ path: "okay", cappedBy: "intern (intern)" });
+    const lead = { need: "Defect inspection on our production line." };
+    expect(score(lead, data).score).toBe(80); // 75 + the message bonus
+    expect(decide(lead, data)).toEqual({ path: "okay", cappedBy: "intern (intern)" });
   });
 
   it("didn't change any weights", () => {
@@ -120,7 +122,9 @@ describe("shipped rules: individual contributors can be great", () => {
 
 describe("shipped rules: companies under 50 people", () => {
   const vp = { title: "VP of Computer Vision", seniority: "vp" };
-  const at = (employees: number | null) => decide({}, enrichment({ person: vp, company: { employees, industry: "automotive", fundingStage: "IPO" } }));
+  // The message bonus lifts a 49-person company over the great line, so the cap is what stops it.
+  const lead = { need: "Inspection cameras on our production line." };
+  const at = (employees: number | null) => decide(lead, enrichment({ person: vp, company: { employees, industry: "automotive", fundingStage: "IPO" } }));
 
   it.each([[49, "okay"], [50, "great"], [50_000, "great"]])("%s employees -> %s", (n, path) => {
     expect(at(n as number).path).toBe(path);
@@ -239,7 +243,37 @@ describe("path caps: general rules", () => {
 
 describe("pathForScore", () => {
   it("uses inclusive lower bounds", () => {
-    expect([75, 74, 40, 39].map((s) => pathForScore(s, config.thresholds))).toEqual(["great", "okay", "okay", "bad"]);
+    expect([80, 79, 40, 39].map((s) => pathForScore(s, config.thresholds))).toEqual(["great", "okay", "okay", "bad"]);
+  });
+});
+
+describe("message bonus", () => {
+  const decent = enrichment({ person: { title: "Engineering Manager", seniority: "manager" }, company: { employees: 3000, industry: "information technology & services" } });
+  const base = score({}, decent).score;
+
+  it("adds the bonus when the message mentions a keyword, plurals included", () => {
+    const r = score({ need: "We want to detect defects on railcar wheels from our yard cameras." }, decent);
+    expect(r.bonus).toEqual({ points: 5, keyword: "defect" });
+    expect(r.score).toBe(base + 5);
+  });
+
+  it("matches phrases and whole words only", () => {
+    expect(score({ need: "Counting boxes on a Production Line" }, decent).bonus.keyword).toBe("production line");
+    expect(score({ need: "Our robotics team, in Plantation, FL" }, decent).bonus).toEqual({ points: 0, keyword: null });
+    expect(score({ need: "PPE checks at the gate" }, decent).bonus.keyword).toBe("ppe");
+  });
+
+  it("adds nothing without a message, or without a message section in the config", () => {
+    expect(score({}, decent).bonus).toEqual({ points: 0, keyword: null });
+    expect(scoreLead({ need: "defect inspection" }, decent, config.scoring).bonus).toEqual({ points: 0, keyword: null });
+  });
+
+  it("never pushes a score past 100", () => {
+    const ideal = enrichment({ person: { title: "VP of Computer Vision", seniority: "vp" }, company: dreamCompany });
+    const r = score({ need: "defect inspection" }, ideal);
+    expect(r).toMatchObject({ score: 100, bonus: { points: 0, keyword: "defect" } });
+    const near = enrichment({ person: { title: "Director of Quality", seniority: "director" }, company: { ...dreamCompany, fundingStage: "Series B" } });
+    expect(score({ need: "defect inspection" }, near)).toMatchObject({ score: 100, bonus: { points: 5 } }); // 95 + 5
   });
 });
 

@@ -24,7 +24,7 @@ export const SAMPLE_LEADS: Sample[] = [
     expect: "great",
     form: {
       name: "Dana Sample", email: `dana@${SAMPLE_DOMAIN}`, company: "Northline Rail", role: "Senior Computer Vision Engineer",
-      team_size: "10000+", need: "Automating wheel and track defect inspection across our rail yards.",
+      team_size: "10000+", need: "We want to detect defects on railcar wheels from our yard cameras.",
     },
     enrichment: {
       personFound: true,
@@ -36,7 +36,7 @@ export const SAMPLE_LEADS: Sample[] = [
     expect: "okay",
     form: {
       name: "Sam Sample", email: `sam@${SAMPLE_DOMAIN}`, company: "Gripwise Robotics", role: "ML Engineer", team_size: "51-200",
-      need: "Better object detection for our pick-and-place arms.",
+      need: "Exploring vision for our robot arms, early stage.",
     },
     enrichment: {
       personFound: true,
