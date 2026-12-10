@@ -106,6 +106,12 @@ describe("Slack alert", () => {
     expect(JSON.stringify(msg.blocks)).toContain("120 employees · computer software · Series A");
   });
 
+  it("writes big headcounts with commas, in the alert and its preview", () => {
+    const big = { ...data, company: { ...data.company!, employees: 156000 } };
+    expect(JSON.stringify(buildSlackMessage(lead, big, 92, "Textbook buyer.").blocks)).toContain("156,000 employees");
+    expect(slackPreview(buildSlackMessage(lead, big, 92, "Textbook buyer."))).toContain("Company: 156,000 employees");
+  });
+
   it("previews as plain text: bold and escapes removed, fields as 'Label: value'", () => {
     const text = slackPreview(buildSlackMessage({ ...lead, need: "a & <b>" }, data, 92, "Textbook buyer."));
     expect(text.split("\n").slice(0, 4)).toEqual(["New great-fit demo request", "Ada Example, VP Data at Acme Inc", "Textbook buyer.", "Fit score: 92/100"]);

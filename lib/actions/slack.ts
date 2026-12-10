@@ -20,7 +20,7 @@ export function buildSlackMessage(
   const title = data.person.title ?? lead.role;
   const company = data.company?.name ?? lead.company;
   const facts = [
-    data.company?.employees ? `${data.company.employees} employees` : null,
+    data.company?.employees ? `${data.company.employees.toLocaleString("en-US")} employees` : null,
     data.company?.industry,
     data.company?.fundingStage,
   ].filter(Boolean);

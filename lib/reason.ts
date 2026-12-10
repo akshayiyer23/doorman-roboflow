@@ -124,7 +124,8 @@ export async function aiReason(
     fit: path,
     title: data.person.title ?? lead.role ?? null,
     company: data.company?.name ?? lead.company,
-    employees: data.company?.employees ?? null,
+    // Already formatted ("156,000"), so the note repeats it with commas.
+    employees: data.company?.employees?.toLocaleString("en-US") ?? null,
     industry: data.company?.industry ?? null,
     funding_stage: data.company?.fundingStage ?? null,
     // Decided here, not by the model: a highlight earns 80%+ of its weight, a concern under 50%.

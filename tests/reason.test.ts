@@ -88,6 +88,12 @@ describe("aiReason", () => {
     expect(system).toMatch(/Never use the words score/);
   });
 
+  it("gives Claude headcounts already formatted with commas", async () => {
+    reply("ok");
+    await aiReason(lead, { ...data, company: { ...data.company, employees: 156000 } }, scored, "great", config.reason);
+    expect(JSON.parse(create.mock.calls[0][0].messages[0].content.split("\n<visitor_note>")[0]).employees).toBe("156,000");
+  });
+
   it("falls back to the template when the API errors", async () => {
     create.mockRejectedValueOnce(new Error("boom"));
     const r = await aiReason(lead, data, scored, "okay", config.reason);
