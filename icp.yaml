@@ -82,6 +82,11 @@ path_caps:
     when: { employees_below: 50 }
     max_path: okay
 
+  # A company this small has no team to buy a vision platform.
+  - name: company of 10 or fewer
+    when: { employees_below: 11 }
+    max_path: bad
+
   # Small local businesses have no data team to sell to.
   - name: local business
     when:
@@ -96,7 +101,7 @@ scoring:
     bands: # first matching band wins; max: null means "and up"
       - { min: 5001, max: null, points: 30 }
       - { min: 1001, max: 5000, points: 28 }
-      - { min: 201, max: 1000, points: 20 }
+      - { min: 201, max: 1000, points: 15 }
       - { min: 50, max: 200, points: 15 }
       - { min: 11, max: 49, points: 8 }
       - { min: 0, max: 10, points: 3 }
@@ -205,6 +210,12 @@ scoring:
       seed: 5
       angel: 5
       series_a: 5
+    # Big established companies rarely raise VC rounds, so at this size missing
+    # or debt funding scores like a public company instead of counting against them.
+    mature_company:
+      employees_at_least: 1000
+      points: 15
+      stages: [debt_financing] # plus unknown funding
 
 # What the visitor typed in the form's message field.
 message:

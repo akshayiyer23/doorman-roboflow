@@ -89,8 +89,12 @@ function role(s: Scoring["role"], lead: Pick<Lead, "role">, data: Enrichment): S
   return { signal: "role", points: match ? s.weight : s.other, max: s.weight, value: title, source };
 }
 
-function funding(s: Scoring["funding"], data: Enrichment): SignalResult {
+function funding(s: Scoring["funding"], data: Enrichment, employees: number | null): SignalResult {
   const stage = data.company?.fundingStage ?? null;
+  const mature = s.mature_company;
+  if (mature && employees !== null && employees >= mature.employees_at_least && (!stage || mature.stages.includes(slug(stage)))) {
+    return { signal: "funding", points: mature.points, max: s.weight, value: stage ?? "mature company, none reported", source: stage ? "apollo" : "none" };
+  }
   if (!stage) return { signal: "funding", points: s.unknown, max: s.weight, value: null, source: "none" };
   return { signal: "funding", points: s.stages[slug(stage)] ?? s.other, max: s.weight, value: stage, source: "apollo" };
 }
@@ -102,12 +106,13 @@ export function scoreLead(
   scoring: Scoring,
   message?: IcpConfig["message"],
 ): ScoreResult {
+  const size = companySize(scoring.company_size, lead, data);
   const breakdown = [
-    companySize(scoring.company_size, lead, data),
+    size,
     industry(scoring.industry, data),
     seniority(scoring.seniority, lead, data),
     role(scoring.role, lead, data),
-    funding(scoring.funding, data),
+    funding(scoring.funding, data, typeof size.value === "number" ? size.value : null),
   ];
   const total = breakdown.reduce((sum, r) => sum + r.points, 0);
   const keyword = message ? messageKeyword(lead.need, message.bonus_keywords) : null;

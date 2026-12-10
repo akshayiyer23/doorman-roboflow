@@ -23,6 +23,11 @@ const Scoring = z.object({
   funding: Signal.extend({
     other: points,
     stages: z.record(z.string(), points).transform((s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [slug(k), v]))),
+    // At companies this big, unknown funding (or one of these stages) scores `points`.
+    mature_company: z
+      .object({ employees_at_least: points, points, stages: z.array(z.string().transform(slug)).default([]) })
+      .strict()
+      .optional(),
   }),
 });
 
@@ -86,6 +91,7 @@ function checkScoring(scoring: Scoring, ctx: z.RefinementCtx) {
     if ("bands" in signal) awards.push(...signal.bands.map((b) => b.points));
     if ("levels" in signal) awards.push(...Object.values(signal.levels));
     if ("stages" in signal) awards.push(...Object.values(signal.stages));
+    if ("mature_company" in signal && signal.mature_company) awards.push(signal.mature_company.points);
     const max = Math.max(...awards);
     if (max > signal.weight) {
       ctx.addIssue({ code: "custom", path: [name], message: `awards ${max} points but its weight is only ${signal.weight}` });

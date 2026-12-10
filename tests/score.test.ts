@@ -38,8 +38,8 @@ describe("scoreLead with the shipped icp.yaml", () => {
       person: { title: "Engineering Manager", seniority: "manager" },
       company: { employees: 3000, industry: "information technology & services" },
     }));
-    // size 28 + industry other 4 + seniority 22 + role other 2 + funding unknown 6
-    expect(r.score).toBe(62);
+    // size 28 + industry other 4 + seniority 22 + role other 2 + funding 15 (unknown, but 1,000+ people: mature)
+    expect(r.score).toBe(71);
     expect(pathForScore(r.score, config.thresholds)).toBe("okay");
   });
 
@@ -117,6 +117,50 @@ describe("shipped rules: individual contributors can be great", () => {
   it("didn't change any weights", () => {
     const weights = Object.fromEntries(Object.entries(config.scoring).map(([k, v]) => [k, v.weight]));
     expect(weights).toEqual({ company_size: 30, industry: 20, seniority: 25, role: 10, funding: 15 });
+  });
+});
+
+describe("shipped rules: big companies count as mature without VC funding", () => {
+  const fundingAt = (employees: number, fundingStage: string | null) =>
+    score({}, enrichment({ company: { employees, industry: "automotive", fundingStage } })).breakdown.find((s) => s.signal === "funding")!;
+
+  it("at 1,000+ people, unknown or debt funding scores like IPO", () => {
+    expect(fundingAt(1000, null)).toMatchObject({ points: 15, value: "mature company, none reported" });
+    expect(fundingAt(3000, "Debt Financing")).toMatchObject({ points: 15, value: "Debt Financing" });
+    expect(fundingAt(3000, "IPO").points).toBe(15);
+  });
+
+  it("below 1,000 people, or with a known VC stage, nothing changes", () => {
+    expect(fundingAt(999, null).points).toBe(6);
+    expect(fundingAt(999, "Debt Financing").points).toBe(5);
+    expect(fundingAt(3000, "Series A").points).toBe(5);
+  });
+
+  it("can't award more than the funding weight", () => {
+    expect(() => parseConfig(readFileSync("icp.yaml", "utf8").replace("    mature_company:\n      employees_at_least: 1000\n      points: 15", "    mature_company:\n      employees_at_least: 1000\n      points: 16")))
+      .toThrow(/awards 16 points but its weight is only 15/);
+  });
+});
+
+describe("shipped rules: company size bands", () => {
+  const sizeAt = (employees: number) => score({}, enrichment({ company: { employees } })).breakdown.find((s) => s.signal === "company_size")!.points;
+  it.each([[10, 3], [11, 8], [50, 15], [201, 15], [1000, 15], [1001, 28], [5001, 30]])("%s employees -> %s points", (n, pts) => {
+    expect(sizeAt(n)).toBe(pts);
+  });
+});
+
+describe("shipped rules: companies of 10 or fewer are bad", () => {
+  const founder = { title: "Founder", seniority: "founder" };
+  const at = (employees: number | null) => decide({}, enrichment({ person: founder, company: { employees, industry: "retail" } }));
+
+  it("10 or fewer -> bad, with the evidence", () => {
+    expect(at(10)).toMatchObject({ path: "bad", cappedBy: "company of 10 or fewer (10 employees)" });
+    expect(at(2).path).toBe("bad");
+  });
+
+  it("11 people, or an unknown size, isn't caught by it", () => {
+    expect(at(11).cappedBy ?? "").not.toMatch(/10 or fewer/);
+    expect(at(null).cappedBy ?? "").not.toMatch(/10 or fewer/);
   });
 });
 
